@@ -194,32 +194,36 @@ function julia(expr) {
 }
 /* The helper: a German shepherd in a hi-vis harness, sitting, facing the queue. */
 function dog() {
-  return `<svg class="dg" viewBox="0 -4 80 84" role="img" aria-label="Sarge the German shepherd">
-    <path class="tail" d="M62 70q15-2 15-20-6 11-17 11z" fill="#2a2422"/>
-    <ellipse cx="52" cy="60" rx="17" ry="15" fill="#c98a45"/>
-    <path d="M36 34c14-6 32 6 32 28-8-12-18-16-30-16z" fill="#2a2422"/>
-    <path d="M30 36c-3 16-1 32 3 40h12c3-16 2-30-3-42z" fill="#d9a05a"/>
-    <rect x="30" y="54" width="6.5" height="22" rx="3" fill="#c98a45"/><rect x="39" y="54" width="6.5" height="22" rx="3" fill="#c98a45"/>
-    <path d="M48 76h14q4-1 3-5H51z" fill="#c98a45"/>
-    <path d="M29.500 43h15v7h-15z" fill="#ffe11a"/><path d="M29.500 45.500h15v2h-15z" fill="#cdd6e4"/>
-    <g class="head"><path d="M30 14L35-2l6 18zM20 15L24 0l8 13z" fill="#2a2422"/><path d="M33 13l2-8 3 9zM23 13l2-7 4 6z" fill="#c98a45"/>
-      <ellipse cx="30" cy="25" rx="13" ry="12" fill="#c98a45"/>
+  // Ammo is a dark sable: near-black coat, grey-brown ruff, tan chest patch and lower legs, amber eyes.
+  const DARK = '#2a2522', BLACK = '#161312', SABLE = '#6b5f51', TAN = '#c48d50';
+  return `<svg class="dg" viewBox="0 -4 80 84" role="img" aria-label="Ammo the German shepherd">
+    <path class="tail" d="M62 70q15-2 15-20-6 11-17 11z" fill="${BLACK}"/>
+    <ellipse cx="52" cy="60" rx="17" ry="15" fill="${DARK}"/>
+    <path d="M36 34c14-6 32 6 32 28-8-12-18-16-30-16z" fill="${BLACK}"/>
+    <path d="M30 36c-3 16-1 32 3 40h12c3-16 2-30-3-42z" fill="${SABLE}"/>
+    <path d="M32 52q6-5 12 0l-1 12q-5 4-10 0z" fill="${TAN}"/>
+    <rect x="30" y="54" width="6.5" height="22" rx="3" fill="${TAN}"/><rect x="39" y="54" width="6.5" height="22" rx="3" fill="${TAN}"/>
+    <path d="M30 54h6.5v9q-3 3-6.5 0zM39 54h6.5v9q-3 3-6.5 0z" fill="${DARK}"/>
+    <path d="M48 76h14q4-1 3-5H51z" fill="${TAN}"/>
+    <path d="M29.5 43h15v7h-15z" fill="#ffe11a"/><path d="M29.5 45.5h15v2h-15z" fill="#cdd6e4"/>
+    <g class="head"><path d="M30 14L35-2l6 18zM20 15L24 0l8 13z" fill="${BLACK}"/><path d="M33 13l2-8 3 9zM23 13l2-7 4 6z" fill="#b98a72"/>
+      <ellipse cx="30" cy="25" rx="13" ry="12" fill="${DARK}"/><path d="M33 30q8 2 9 9-8 1-13-4z" fill="${SABLE}"/>
       <path class="tongue" d="M11 33q1 10 6 1z" fill="#f08aa0"/>
-      <path d="M21 19L4 27q-2 6 4 8l17-1z" fill="#2a2422"/><circle cx="5.500" cy="28" r="2.400" fill="#000"/>
-      <circle cx="25" cy="21" r="2.100" fill="#1b1310"/><circle cx="24.400" cy="20.400" r=".7" fill="#fff"/></g>
+      <path d="M21 19L4 27q-2 6 4 8l17-1z" fill="${BLACK}"/><circle cx="5.5" cy="28" r="2.4" fill="#000"/>
+      <circle cx="25" cy="21" r="2.3" fill="#d1902e"/><circle cx="25" cy="21" r="1.1" fill="#120d08"/></g>
   </svg>`;
 }
 const DOG_HINTS = {
-  clean: "Sarge wags his tail and leans in for a fuss. He likes this one.",
-  list: "Sarge noses the clipboard and whines. Something about that name.",
-  under: "Sarge looks from the date of birth to you and back again. He can count, apparently.",
-  noid: "Sarge stares at their empty hand, waiting for some proper ID.",
-  badid: "Sarge gives that card a long, disappointed look.",
-  photo: "Sarge looks at the ID photo, then the punter, then the photo. Low growl.",
-  name: "Sarge's ears go up when they say their name. He's read the ID.",
-  drunk: "Sarge sneezes. Twice. That'll be the fumes.",
-  item: "Sarge sits bolt upright and barks at the bag.",
-  search: "Sarge plants himself in front of the bag and won't budge."
+  clean: "Ammo wags his tail and leans in for a fuss. He likes this one.",
+  list: "Ammo noses the clipboard and whines. Something about that name.",
+  under: "Ammo looks from the date of birth to you and back again. He can count, apparently.",
+  noid: "Ammo stares at their empty hand, waiting for some proper ID.",
+  badid: "Ammo gives that card a long, disappointed look.",
+  photo: "Ammo looks at the ID photo, then the punter, then the photo. Low growl.",
+  name: "Ammo's ears go up when they say their name. He's read the ID.",
+  drunk: "Ammo sneezes. Twice. That'll be the fumes.",
+  item: "Ammo sits bolt upright and barks at the bag.",
+  search: "Ammo plants himself in front of the bag and won't budge."
 };
 const SHADOW = '<svg viewBox="0 0 60 150" aria-hidden="true"><circle cx="30" cy="26" r="12"/><path d="M12 52q0-12 18-12t18 12v44H12z"/><rect x="19" y="92" width="9" height="56" rx="4"/><rect x="32" y="92" width="9" height="56" rx="4"/></svg>';
 
@@ -400,7 +404,7 @@ function renderDoor() {
       <button class="btn ghost sm" data-act="door-back">Back</button></div></section>`;
   } else {
     actions = `<div class="row"><button class="btn" data-act="door-admit">Let them in</button><button class="btn no" data-act="door-ask">Not tonight</button>
-      <button class="btn ghost" data-act="door-hint" ${G.biscuits && !G.hint ? '' : 'disabled'}>Ask Sarge · ${G.biscuits} biscuit${G.biscuits === 1 ? '' : 's'}</button></div>
+      <button class="btn ghost" data-act="door-hint" ${G.biscuits && !G.hint ? '' : 'disabled'}>Ask Ammo · ${G.biscuits} biscuit${G.biscuits === 1 ? '' : 's'}</button></div>
       ${G.hint ? `<p class="hint">${esc(G.hint)} <span>No speed bonus on this one.</span></p>` : ''}`;
   }
   app.innerHTML = `

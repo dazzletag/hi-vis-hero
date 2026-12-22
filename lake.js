@@ -176,7 +176,7 @@ const Lake = (() => {
       thumb(card.querySelector('canvas'), sp);
     } else {
       save.lake.junk = (save.lake.junk || 0) + 1; persist();
-      card.innerHTML = `<h2>You caught ${L.junk}</h2><p class="lk-wt">Not a fish. Sarge is very interested anyway.</p>
+      card.innerHTML = `<h2>You caught ${L.junk}</h2><p class="lk-wt">Not a fish. Ammo is very interested anyway.</p>
         <p class="lk-tip"><b>Coach's note.</b> Take litter home with you. Leave the bank cleaner than you found it.</p><button class="lk-main" data-lk="release">Bin it</button>`;
     }
     card.hidden = false; L.hook = null; L.fight = null; phase('landed'); say(''); tally();

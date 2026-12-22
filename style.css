@@ -167,13 +167,13 @@ dd { margin: 0; font-weight: 500; }
 @keyframes disco { to { background-position: 300% 0; } }
 @keyframes flicker { 0%, 100% { opacity: 1; } 91% { opacity: 1; } 92% { opacity: .35; } 93% { opacity: 1; } 96% { opacity: .5; } 97% { opacity: 1; } }
 
-/* The cast: the door supervisor's face (.jl) and Sarge the dog (.dg) */
+/* The cast: the door supervisor's face (.jl) and Ammo the dog (.dg) */
 .duo { display: flex; align-items: flex-end; flex: none; }
 .duo .jl { width: 150px; height: 165px; display: block; }
 .duo .dg { width: 78px; height: 82px; margin-left: -14px; display: block; }
 .end-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .jcam { position: absolute; left: 10px; bottom: 0; width: 150px; height: 165px; z-index: 6; filter: drop-shadow(0 0 10px #0009); }
-.dog { position: absolute; right: calc(6% + 182px); bottom: 31px; width: 60px; height: 63px; z-index: 3; }
+.dog { position: absolute; right: calc(6% + 182px); bottom: 31px; width: 60px; height: 63px; z-index: 3; filter: drop-shadow(0 0 1.5px #d9c9b0); }
 .dog.alert .dg { animation: bark .32s 5; }
 .dg .tail { transform-box: fill-box; transform-origin: 0% 100%; animation: wag .55s ease-in-out infinite alternate; }
 .dog.happy .tail, .duo.happy .tail { animation-duration: .14s; }

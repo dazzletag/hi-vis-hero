@@ -196,6 +196,13 @@ const QUOTES = {
   old: ["Haven't been asked for ID since 1989.", "ID? I've got a bus pass, will that do?", "I've got grandchildren older than you."],
   costume: ["Yes, I know. It's a hen do.", "Lost a bet. Don't ask.", "It's fancy dress. I was told it was fancy dress."]
 };
+/* What they say as they go in or get turned away. Ok = you called it right, Bad = you didn't. */
+const PARTING = {
+  inOk: ["Cheers, boss.", "Legend. Have a good one.", "Ta very much.", "Lovely. See you at kicking-out time."],
+  inBad: ["Can't believe that worked.", "Too easy.", "Heh. Nice one, mate."],
+  outOk: ["Fine. The place down the road has better chips anyway.", "Worth a try.", "I'll be back. Possibly with my mum.", "This is going in my review.", "Your loss. I'm a great dancer."],
+  outBad: ["But I'm on the list! One star!", "Unbelievable. I want your badge number.", "My name was RIGHT THERE."]
+};
 const COSTUMES = ["Sober. Dressed as an inflatable dinosaur", "Sober. Full pirate outfit, plastic parrot included", "Sober. Wearing a wedding dress and trainers", "Sober. Dressed as a traffic cone"];
 
 /* Radio check */

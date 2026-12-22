@@ -42,7 +42,7 @@ const rankFor = t => RANKS.filter(r => t >= r[0]).pop()[1];
 /* ---------- Menu and end screen ---------- */
 
 function menu() {
-  stopTimer(); G = null;
+  stopTimer(); G = null; Music.stop();
   const total = totalBest();
   const next = RANKS.find(r => r[0] > total);
   app.innerHTML = `
@@ -74,12 +74,12 @@ function menu() {
     <p class="small">For fun and revision only. Law references are for England and Wales and follow the SIA door supervisor course, but this is not official training or legal advice. If your employer's assignment instructions say something different, they win.</p>`;
 }
 
-function hud(title, bits) {
-  return `<div class="hud"><button class="btn ghost sm" data-act="quit">‹ Rota</button><strong>${title}</strong><span class="sp"></span>${bits.map(([k, v, cls]) => `<span class="bit">${k}<b id="hud-${k.toLowerCase().replace(/\W/g, '')}" class="${cls || ''}">${v}</b></span>`).join('')}</div>`;
+function hud(title, bits, extra) {
+  return `<div class="hud"><button class="btn ghost sm" data-act="quit">‹ Rota</button><strong>${title}</strong><span class="sp"></span>${extra || ''}${bits.map(([k, v, cls]) => `<span class="bit">${k}<b id="hud-${k.toLowerCase().replace(/\W/g, '')}" class="${cls || ''}">${v}</b></span>`).join('')}</div>`;
 }
 
 function finish(id, score, review, note) {
-  stopTimer();
+  stopTimer(); Music.stop();
   score = Math.max(0, Math.round(score));
   const m = MODES.find(x => x.id === id);
   const prev = save.best[id] || 0;
@@ -113,22 +113,116 @@ function otherAv(a) {
   const pickNot = (arr, v) => pick(arr.filter(x => x !== v));
   return { skin: pickNot(SKIN, a.skin), hair: pickNot(HAIR, a.hair), style: (a.style + 1 + rnd(4)) % 5, beard: !a.beard, specs: !a.specs, top: a.top };
 }
-function avatar(p, size, idPhoto) {
+function face(p) {
   const h = p.hair;
-  const back = p.style === 2 ? `<path d="M22 86V44c0-18 12-28 28-28s28 10 28 28v42z" fill="${h}"/>` : '';
   const cap = `<path d="M26 45c0-19 10-27 24-27s24 8 24 27c-4-9-12-13-24-13s-20 4-24 13z" fill="${h}"/>`;
   const top = p.style === 0 ? '' : p.style === 3 ? `<path d="M44 32V13q6-7 12 0v19z" fill="${h}"/>`
     : p.style === 4 ? [30, 40, 50, 60, 70].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 22 : 27}" r="9" fill="${h}"/>`).join('') : cap;
-  return `<svg class="av" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${idPhoto ? 'ID photo' : 'The person in front of you'}">
-    <rect width="100" height="100" fill="${idPhoto ? '#b9c6dc' : '#253863'}"/>${back}
-    <path d="M18 100c0-17 14-23 32-23s32 6 32 23z" fill="${idPhoto ? '#6d7890' : p.top}"/>
-    <circle cx="50" cy="48" r="24" fill="${p.skin}"/>${top}
+  return {
+    back: p.style === 2 ? `<path d="M22 86V44c0-18 12-28 28-28s28 10 28 28v42z" fill="${h}"/>` : '',
+    front: `<circle cx="50" cy="48" r="24" fill="${p.skin}"/>${top}
     ${p.beard ? `<path d="M28 54q22 34 44 0q-3 22-22 22T28 54z" fill="${h}"/>` : ''}
     <circle cx="41" cy="46" r="2.6" fill="#1b1b1b"/><circle cx="59" cy="46" r="2.6" fill="#1b1b1b"/>
     <path d="M43 59q7 5 14 0" stroke="${p.beard ? '#f4e9dd' : '#1b1b1b'}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    ${p.specs ? `<g fill="none" stroke="#1b1b1b" stroke-width="2.2"><circle cx="41" cy="46" r="7"/><circle cx="59" cy="46" r="7"/><path d="M48 46h4"/></g>` : ''}
-  </svg>`;
+    ${p.specs ? `<g fill="none" stroke="#1b1b1b" stroke-width="2.2"><circle cx="41" cy="46" r="7"/><circle cx="59" cy="46" r="7"/><path d="M48 46h4"/></g>` : ''}`
+  };
 }
+function avatar(p, size, idPhoto) {
+  const f = face(p);
+  return `<svg class="av" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${idPhoto ? 'ID photo' : 'The person in front of you'}">
+    <rect width="100" height="100" fill="${idPhoto ? '#b9c6dc' : '#253863'}"/>${f.back}
+    <path d="M18 100c0-17 14-23 32-23s32 6 32 23z" fill="${idPhoto ? '#6d7890' : p.top}"/>${f.front}</svg>`;
+}
+/* Full-body figure for the street scene. vest = the door supervisor in hi-vis, arms folded. */
+function figure(p, vest) {
+  const f = face(p), top = vest ? '#171b29' : p.top;
+  return `<svg viewBox="0 0 60 150" aria-hidden="true">
+    <g transform="translate(5 2) scale(.5)">${f.back}</g>
+    <rect x="19" y="92" width="9" height="50" rx="4" fill="#1d2233"/><rect x="32" y="92" width="9" height="50" rx="4" fill="#1d2233"/>
+    <rect x="15" y="141" width="14" height="7" rx="3" fill="#07080d"/><rect x="31" y="141" width="14" height="7" rx="3" fill="#07080d"/>
+    <path d="M12 52q0-12 18-12t18 12v44H12z" fill="${top}"/>
+    ${vest ? `<path d="M14 50q0-9 9-10l7 12 7-12q9 1 9 10v44H14z" fill="#ffe11a"/><path d="M14 68h32v5H14zM14 82h32v5H14z" fill="#cdd6e4"/>
+      <rect x="6" y="46" width="9" height="22" rx="4.5" fill="${top}"/><rect x="45" y="46" width="9" height="22" rx="4.5" fill="${top}"/>
+      <rect x="8" y="58" width="44" height="10" rx="5" fill="${top}"/><circle cx="14" cy="63" r="4.5" fill="${p.skin}"/><circle cx="46" cy="63" r="4.5" fill="${p.skin}"/>`
+    : `<rect x="5" y="46" width="9" height="40" rx="4.5" fill="${top}"/><rect x="46" y="46" width="9" height="40" rx="4.5" fill="${top}"/>
+      <circle cx="9.5" cy="88" r="4.5" fill="${p.skin}"/><circle cx="50.5" cy="88" r="4.5" fill="${p.skin}"/>`}
+    <g transform="translate(5 2) scale(.5)">${f.front}</g></svg>`;
+}
+const SHADOW = '<svg viewBox="0 0 60 150" aria-hidden="true"><circle cx="30" cy="26" r="12"/><path d="M12 52q0-12 18-12t18 12v44H12z"/><rect x="19" y="92" width="9" height="56" rx="4"/><rect x="32" y="92" width="9" height="56" rx="4"/></svg>';
+
+/* Club music, synthesised with Web Audio and played through a low-pass filter so it sounds like it's coming
+   through the door. Music.open() sweeps the filter up for a moment when the door swings open. */
+const Music = (() => {
+  const CLOSED = 320, STEP = 60 / 124 / 4;
+  const BARS = [[43, [67, 70, 74]], [43, [67, 70, 74]], [46, [70, 74, 77]], [41, [65, 69, 72]]];
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  let ctx, master, lp, noise, tick = null, next = 0, step = 0;
+  function init() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0;
+    lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = CLOSED; lp.Q.value = 0.8;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(lp); lp.connect(comp); comp.connect(ctx.destination);
+    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  function fade(g, t, peak, dur) { g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); }
+  function tone(type, f, t, peak, dur, sweepTo) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo, t + dur * 0.5);
+    fade(g, t, peak, dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function hiss(t, peak, dur, type, f) {
+    const s = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; flt.type = type; flt.frequency.value = f;
+    fade(g, t, peak, dur); s.connect(flt); flt.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+  }
+  function schedule(i, t) {
+    const s = i % 16, [root, chord] = BARS[Math.floor(i / 16) % BARS.length];
+    if (s % 4 === 0) tone('sine', 170, t, 1, 0.3, 48);                                   // kick
+    if (s % 4 === 2 || s === 15) tone('sawtooth', hz(root), t, 0.35, 0.2);               // off-beat bass
+    if (s % 4 === 2) hiss(t, 0.18, 0.05, 'highpass', 7000);                              // hi-hat
+    if (s === 4 || s === 12) hiss(t, 0.3, 0.14, 'bandpass', 1600);                       // clap
+    if (s === 3 || s === 6 || s === 11) chord.forEach(m => tone('sawtooth', hz(m), t, 0.06, 0.16)); // stabs
+  }
+  function pump() {
+    if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+    while (next < ctx.currentTime + 0.2) { schedule(step++, next); next += STEP; }
+  }
+  return {
+    start() {
+      try {
+        if (save.mute || (!ctx && !init())) return;
+        ctx.resume();
+        const t = ctx.currentTime;
+        lp.frequency.cancelScheduledValues(t); lp.frequency.setValueAtTime(CLOSED, t);
+        master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0.7, t, 0.2);
+        if (!tick) { next = t + 0.08; step = 0; tick = setInterval(pump, 50); }
+      } catch (e) { /* no audio here: the game works without it */ }
+    },
+    stop() {
+      if (!ctx) return;
+      clearInterval(tick); tick = null;
+      try { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0, t, 0.12); } catch (e) { /* ignore */ }
+    },
+    open() {
+      if (!ctx || !tick) return;
+      try {
+        const t = ctx.currentTime;
+        lp.frequency.cancelScheduledValues(t); lp.frequency.setValueAtTime(CLOSED, t + 0.2);
+        lp.frequency.exponentialRampToValueAtTime(5200, t + 0.55); lp.frequency.setValueAtTime(5200, t + 1.25);
+        lp.frequency.exponentialRampToValueAtTime(CLOSED, t + 1.7);
+      } catch (e) { /* ignore */ }
+    }
+  };
+})();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) Music.stop(); else if (G && G.mode === 'door') Music.start();
+});
 
 const REASONS = { list: 'Not on the list', noid: 'No acceptable ID', under18: 'Under 18', notTheirs: "ID isn't theirs", drunk: 'Drunk', item: 'Prohibited item', search: 'Refused search' };
 
@@ -213,11 +307,13 @@ function startDoor() {
   G = { mode: 'door', score: 0, strikes: 0, n: 0, total: 12, today,
     list: list.slice().sort((a, b) => a.split(' ')[1].localeCompare(b.split(' ')[1])),
     pool: shuffle(list), out: names.slice(12),
-    plan: shuffle(['clean', 'clean', 'clean18', 'cleanOld', 'cleanCostume', ...probs]), stats: { right: 0 }, misses: [] };
+    plan: shuffle(['clean', 'clean', 'clean18', 'cleanOld', 'cleanCostume', ...probs]), stats: { right: 0 }, misses: [],
+    me: Object.assign(randAv(), { specs: false }) };
+  Music.start();
   nextPunter();
 }
 function nextPunter() {
-  G.p = makePunter(G.plan[G.n]); G.t0 = Date.now(); G.res = null; G.refusing = false;
+  G.p = makePunter(G.plan[G.n]); G.t0 = Date.now(); G.res = null; G.refusing = false; G.anim = 'arrive'; G.say = null;
   renderDoor();
 }
 function renderDoor() {
@@ -233,13 +329,25 @@ function renderDoor() {
     actions = `<div class="row"><button class="btn" data-act="door-admit">Let them in</button><button class="btn no" data-act="door-ask">Not tonight</button></div>`;
   }
   app.innerHTML = `
-    ${hud("Name's not down", [['Punter', `${G.n + 1}/${G.total}`], ['Strikes', `<span class="strikes">${'✕'.repeat(G.strikes) || '–'}</span>`], ['Score', G.score]])}
+    ${hud("Name's not down", [['Punter', `${G.n + 1}/${G.total}`], ['Strikes', `<span class="strikes">${'✕'.repeat(G.strikes) || '–'}</span>`], ['Score', G.score]],
+      `<button class="btn ghost sm" data-act="mute" aria-pressed="${!save.mute}">Music ${save.mute ? 'off' : 'on'}</button>`)}
+    <div class="scene ${G.anim}">
+      <div class="neon" aria-hidden="true">Velvet</div>
+      <div class="queue" aria-hidden="true">${SHADOW.repeat(Math.min(4, G.total - G.n - 1))}</div>
+      <div class="cdoor" aria-hidden="true"><div class="lights"></div><div class="leaf"></div></div>
+      <div class="spill" aria-hidden="true"></div>
+      <div class="bouncer">${figure(G.me, true)}</div>
+      <div class="rope" aria-hidden="true"><i></i><i></i><b></b></div>
+      <div class="walker ${p.reason === 'drunk' ? 'drunk' : ''}"><div class="bob">${figure(p.av)}</div></div>
+      <p class="bubble">“${esc(G.say || p.quote)}”</p>
+    </div>
+    ${actions}
     <div class="door">
       <section class="card punter">
         <h3>At the rope</h3>
-        <div class="top">${avatar(p.av, 96)}<p class="says">“${esc(p.quote)}”</p></div>
+        <div class="top">${avatar(p.av, 84)}
         <dl><dt>Gives name</dt><dd>${esc(p.name)}</dd><dt>Looks about</dt><dd>${p.looks}</dd><dt>Manner</dt><dd>${esc(p.manner)}</dd>
-        <dt>Bag search</dt><dd>${p.bag ? esc(p.bag) : 'Refuses to open the bag'}</dd></dl>
+        <dt>Bag search</dt><dd>${p.bag ? esc(p.bag) : 'Refuses to open the bag'}</dd></dl></div>
       </section>
       ${p.id ? `<section class="card idcard"><h3>${esc(p.id.type)}</h3><div class="top">${avatar(p.id.av, 76, true)}
         <dl><dt>Name</dt><dd>${esc(p.id.name)}</dd><dt>Born</dt><dd>${fmtDate(p.id.dob)}</dd></dl></div></section>`
@@ -250,8 +358,8 @@ function renderDoor() {
         <h3>Door policy</h3>
         <ol class="policy"><li>Name on the list.</li><li>Over 18s only. Challenge 25.</li><li>ID means passport, photocard driving licence or PASS card.</li><li>Nobody who is drunk.</li><li>Bag search is a condition of entry.</li><li>No dress code tonight.</li></ol>
       </section>
-    </div>
-    ${actions}`;
+    </div>`;
+  if (G.anim === 'arrive') G.anim = 'idle'; // only walk up once, not on every redraw
 }
 function doorDecide(admit, reason) {
   const p = G.p;
@@ -266,6 +374,9 @@ function doorDecide(admit, reason) {
   if (res.strike) G.strikes++;
   if (res.cls === 'good') G.stats.right++; else G.misses.push(`<b>${esc(p.name)}</b>: ${esc(p.why)}`);
   G.res = res; G.refusing = false;
+  G.anim = admit ? 'in' : 'out';
+  G.say = pick(PARTING[(admit ? 'in' : 'out') + (res.cls === 'bad' ? 'Bad' : 'Ok')]);
+  if (admit) Music.open();
   renderDoor();
 }
 function doorNext() {
@@ -502,6 +613,7 @@ const ACTIONS = {
   'door-back': () => { G.refusing = false; renderDoor(); },
   'door-refuse': d => doorDecide(false, d.r),
   'door-next': doorNext,
+  mute: () => { save.mute = !save.mute; persist(); save.mute ? Music.stop() : Music.start(); renderDoor(); },
   'howl-flag': d => { const k = +d.k; G.flags.has(k) ? G.flags.delete(k) : G.flags.add(k); renderHowl(); },
   'howl-submit': howlSubmit,
   'howl-next': howlNext,

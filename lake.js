@@ -140,7 +140,7 @@ const Lake = (() => {
       : ph === 'wait' || ph === 'bite' ? `<button class="lk-main ${ph === 'bite' ? 'pulse' : ''}" data-lk="strike">${ph === 'bite' ? 'Strike!' : 'Strike'}</button><button class="lk-btn" data-lk="reelin">Reel in</button>` : '';
   }
   function phase(p) { L.phase = p; L.t = 0; L.reeling = false; panel(); face(); }
-  function toIdle(msg) { L.caught = null; L.rel = null; root.querySelector('.lk-say').hidden = true; L.hook = null; L.suitor = null; L.junk = null; L.fight = null; phase('idle'); say(msg || 'Pick a bait, then tap the water where you want it to sit.'); }
+  function toIdle(msg) { if (L.suitor) L.suitor.state = 'swim'; L.caught = null; L.rel = null; root.querySelector('.lk-say').hidden = true; L.hook = null; L.suitor = null; L.junk = null; L.fight = null; phase('idle'); say(msg || 'Pick a bait, then tap the water where you want it to sit.'); }
   function ripple(x, big) { L.ripples.push({ x, r: 2, a: big ? .9 : .6, v: big ? 46 : 26 }); }
 
   function cast(x, y) {
@@ -395,7 +395,7 @@ const Lake = (() => {
     if (a === 'exit') close();
     else if (a === 'bait' && L.phase === 'idle') { L.bait = b.dataset.id; panel(); }
     else if (a === 'reelin' && (L.phase === 'wait' || L.phase === 'bite')) { if (L.suitor) { L.suitor.state = 'swim'; L.suitor.cool = 4; } toIdle('Reeled in. Pick a bait and cast again.'); }
-    else if (a === 'guide') guide();
+    else if (a === 'guide') { if (L.phase !== 'landed') guide(); }   // the catch card has to be dealt with first
     else if (a === 'close') card.hidden = true;
     else if (a === 'release') {
       card.hidden = true;

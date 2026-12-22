@@ -28,6 +28,7 @@ const Lake = (() => {
   const JUNK = ["an old boot", "a traffic cone", "one wheel off a shopping trolley", "Kev's lost SIA licence (expired)", "a clipboard, somehow still dry", "a very wet lanyard", "a wet floor sign. Accurate"];
   const where = sp => { const m = (sp.band[0] + sp.band[1]) / 2; return m < .3 ? 'Near the surface' : m < .72 ? 'Midwater' : 'On the bottom'; };
   const lbOz = w => { let lb = Math.floor(w), oz = Math.round((w - lb) * 16); if (oz === 16) { lb++; oz = 0; } return lb ? `${lb} lb ${oz} oz` : `${oz} oz`; };
+  const REL_AIR = .75;   // seconds the released fish spends between her hands and the water
   const R = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   let root = null, cv, cx, W = 0, H = 0, raf = 0, last = 0, T = 0, L = null, faceNow = '', restore = null, awaySince = 0;
@@ -121,7 +122,7 @@ const Lake = (() => {
   /* ---------- state changes ---------- */
   const say = m => { L.msg = m; const el = root.querySelector('.lk-msg'); el.textContent = m; el.hidden = !m; };
   function face() {
-    const e = { wait: L.suitor ? 'sceptic' : 'neutral', bite: 'shock', fight: L.fight && L.fight.run ? 'shock' : 'grimace', landed: 'wink', lost: 'roll' }[L.phase] || 'neutral';
+    const e = { wait: L.suitor ? 'sceptic' : 'neutral', bite: 'shock', fight: L.fight && L.fight.run ? 'shock' : 'grimace', landed: 'wink', release: 'wink', lost: 'roll' }[L.phase] || 'neutral';
     if (e !== faceNow) { faceNow = e; root.querySelector('.lk-face').innerHTML = julia(e); }
   }
   function tally() {
@@ -139,7 +140,7 @@ const Lake = (() => {
       : ph === 'wait' || ph === 'bite' ? `<button class="lk-main ${ph === 'bite' ? 'pulse' : ''}" data-lk="strike">${ph === 'bite' ? 'Strike!' : 'Strike'}</button><button class="lk-btn" data-lk="reelin">Reel in</button>` : '';
   }
   function phase(p) { L.phase = p; L.t = 0; L.reeling = false; panel(); face(); }
-  function toIdle(msg) { L.hook = null; L.suitor = null; L.junk = null; L.fight = null; phase('idle'); say(msg || 'Pick a bait, then tap the water where you want it to sit.'); }
+  function toIdle(msg) { L.caught = null; L.rel = null; root.querySelector('.lk-say').hidden = true; L.hook = null; L.suitor = null; L.junk = null; L.fight = null; phase('idle'); say(msg || 'Pick a bait, then tap the water where you want it to sit.'); }
   function ripple(x, big) { L.ripples.push({ x, r: 2, a: big ? .9 : .6, v: big ? 46 : 26 }); }
 
   function cast(x, y) {
@@ -169,7 +170,7 @@ const Lake = (() => {
     if (s) {
       const rec = save.lake.fish[s.sp.id] || { n: 0, best: 0 }, pb = s.weight > rec.best;
       rec.n++; rec.best = Math.max(rec.best, s.weight); save.lake.fish[s.sp.id] = rec; persist();
-      const sp = s.sp, lake = L; L.fish.splice(L.fish.indexOf(s), 1);
+      const sp = s.sp, lake = L; L.caught = { sp, len: s.len }; L.fish.splice(L.fish.indexOf(s), 1);
       setTimeout(() => { if (L === lake) L.fish.push(Object.assign(makeFish(sp, true), { y: yFor(sp) })); }, 5000);
       card.innerHTML = `<canvas width="300" height="130"></canvas><h2>${sp.name}</h2><p class="lk-wt">${lbOz(s.weight)}${pb ? (rec.n > 1 ? ' · new personal best' : ' · first one in the book') : ''}</p>
         <p class="lk-tip"><b>Coach's note.</b> ${sp.tip}</p><button class="lk-main" data-lk="release">Slip it back</button>`;
@@ -199,6 +200,11 @@ const Lake = (() => {
     if (L.phase === 'cast' && L.t >= .7) { Pond.sfx('plop'); ripple(h.x, true); phase('sink'); }
     if (L.phase === 'sink') { h.y = Math.min(h.ty, h.y + 70 * dt); if (h.y >= h.ty) { phase('wait'); say('Now we wait. Watch the float.'); } }
     if (L.phase === 'lost' && L.t > 2) toIdle();
+    if (L.phase === 'release') {       // the fish is lowered in from the jetty, then swims off down and out
+      if (!L.rel.splashed && L.t >= REL_AIR) { L.rel.splashed = true; Pond.sfx('plop'); ripple(minX + 34, true); ripple(minX + 34);
+        for (let i = 0; i < 9; i++) L.drops.push({ x: minX + 34, y: waterY, vx: (R() - .5) * 120, vy: -60 - R() * 110, a: 1 }); }
+      if (L.t > REL_AIR + 1.9) toIdle('Back it goes, none the worse. Cast again when you like.');
+    }
     if (L.phase === 'wait' && !L.suitor) {
       for (const f of L.fish) {
         if (f.state !== 'swim' || f.cool > 0) continue;
@@ -249,6 +255,7 @@ const Lake = (() => {
       else if (F.slack > 3.2) lose(s ? `Slack line, and the ${s.sp.name.toLowerCase()} slipped the hook. Keep a gentle pressure on.` : 'It slid off the hook and sank.');
       else if (F.dist <= 0) land();
     }
+    L.drops = L.drops.filter(d => { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 420 * dt; d.a -= dt * 1.4; return d.a > 0 && d.y < waterY + 4; });
     L.ripples = L.ripples.filter(r => { r.r += r.v * dt; r.a -= dt * .7; return r.a > 0; });
   }
 
@@ -309,6 +316,13 @@ const Lake = (() => {
       float(h.x, by); cx.fillStyle = { maggot: '#f3e9d2', worm: '#c26a5a', corn: '#ffd23c', bread: '#fff', boilie: '#a8522e', spinner: '#d8dde6' }[L.bait]; cx.beginPath(); cx.arc(h.x, h.y + 3, 3.2, 0, 7); cx.fill();
     } else { cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + 3, ty + 44 + Math.sin(T * 1.5) * 3); cx.stroke(); }
     for (const r of L.ripples) { cx.strokeStyle = `rgba(255,255,255,${r.a * .7})`; cx.lineWidth = 1.5; cx.beginPath(); cx.ellipse(r.x, waterY + 1, r.r, r.r * .22, 0, 0, 7); cx.stroke(); }
+    if (L.phase === 'release' && L.rel) {
+      const r = L.rel, x0 = jx + 22, y0 = deckY - 46, x1 = minX + 34; let x, y, ang, alpha = 1;
+      if (L.t < REL_AIR) { const p = L.t / REL_AIR; x = lerp(x0, x1, p); y = lerp(y0, waterY, p * p) - Math.sin(p * Math.PI) * 26; ang = lerp(.15, 1.15, p); }
+      else { const u = L.t - REL_AIR; x = x1 + u * 22 + u * u * 34; y = waterY + 8 + u * 62 - u * u * 9; ang = Math.max(.12, 1.15 - u * 1.1); alpha = clamp(1.25 - u / 1.5, 0, 1); }
+      cx.save(); cx.translate(x, y); cx.rotate(ang); drawFish(cx, r.sp, 0, 0, r.len, 1, Math.sin(T * 14), alpha); cx.restore();
+    }
+    cx.fillStyle = '#e8f6fa'; for (const d of L.drops) { cx.globalAlpha = Math.max(0, d.a); cx.beginPath(); cx.arc(d.x, d.y, 2.2, 0, 7); cx.fill(); } cx.globalAlpha = 1;
     // surface line and a dragonfly
     cx.strokeStyle = '#ffffff55'; cx.lineWidth = 1.5; cx.beginPath(); for (let x = 0; x <= W; x += 14) cx.lineTo(x, waterY + Math.sin(x * .05 + T * 1.4) * 1.2); cx.stroke();
     const dx = W * .5 + Math.sin(T * .31) * W * .3, dy = waterY - 34 + Math.sin(T * 1.7) * 12; cx.strokeStyle = '#2d6f8f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(dx - 7, dy); cx.lineTo(dx + 7, dy); cx.stroke();
@@ -325,6 +339,7 @@ const Lake = (() => {
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     waterY = Math.round(H * .36); bedY = H - 20; deckY = waterY - 10; jx = Math.max(92, W * .11); jettyEnd = jx + 56; minX = jettyEnd + 18; tip = { x: jettyEnd + 44, y: deckY - 116 };
     const me = root.querySelector('.lk-me'), dg = root.querySelector('.lk-dog');
+    const sy = root.querySelector('.lk-say'); sy.style.left = jx + 6 + 'px'; sy.style.top = deckY - 168 + 'px';
     me.style.left = jx - 24 + 'px'; me.style.top = deckY - 119 + 'px'; dg.style.left = jx - 80 + 'px'; dg.style.top = deckY - 52 + 'px';
     if (L && L.fish && oldW) L.fish.forEach(f => { f.x = clamp(f.x * W / oldW, minX + 12, W - 22); f.baseY = clamp(f.baseY * H / oldH, waterY + 20, bedY - 6); f.y = f.baseY; });
     if (L && L.hook && oldW) { toIdle(); }
@@ -349,11 +364,11 @@ const Lake = (() => {
           <button class="lk-btn" data-lk="guide">Lake guide</button><button class="lk-btn" data-lk="names" aria-pressed="true">Fish names</button>
           <button class="lk-btn" data-lk="sound" aria-pressed="${!save.mute}">Sound ${save.mute ? 'off' : 'on'}</button>
           <button class="lk-exit" data-lk="exit" aria-label="Exit, back to reality"><b>Exit</b><small>back to reality</small></button></div>
-        <p class="lk-msg"></p><div class="lk-card" hidden></div></div>
+        <p class="lk-msg"></p><p class="lk-say" hidden>And away....</p><div class="lk-card" hidden></div></div>
       <div class="lk-panel"><div class="lk-face"></div><div class="lk-mid"></div><div class="lk-act"></div></div>`;
     document.body.appendChild(root); document.documentElement.style.overflow = 'hidden';
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
-    L = { phase: 'idle', t: 0, bait: 'maggot', fish: [], hook: null, suitor: null, junk: null, fight: null, ripples: [], names: true, reeling: false, msg: '' };
+    L = { phase: 'idle', t: 0, bait: 'maggot', fish: [], hook: null, suitor: null, junk: null, fight: null, ripples: [], drops: [], caught: null, rel: null, names: true, reeling: false, msg: '' };
     faceNow = ''; W = H = 0; resize(); stock(); toIdle('Morning. Pick a bait, then tap the water where you want it to sit.'); tally();
     root.addEventListener('click', onClick); root.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp); window.addEventListener('resize', resize);
@@ -382,7 +397,11 @@ const Lake = (() => {
     else if (a === 'reelin' && (L.phase === 'wait' || L.phase === 'bite')) { if (L.suitor) { L.suitor.state = 'swim'; L.suitor.cool = 4; } toIdle('Reeled in. Pick a bait and cast again.'); }
     else if (a === 'guide') guide();
     else if (a === 'close') card.hidden = true;
-    else if (a === 'release') { card.hidden = true; ripple(minX + 20, true); Pond.sfx('plop'); toIdle(L.junk ? 'Binned. Cast again when you like.' : 'Back it goes, none the worse. Cast again when you like.'); }
+    else if (a === 'release') {
+      card.hidden = true;
+      if (L.caught) { L.rel = Object.assign({ splashed: false }, L.caught); phase('release'); say(''); root.querySelector('.lk-say').hidden = false; }   // watch it go back
+      else toIdle('Binned. Cast again when you like.');
+    }
     else if (a === 'names') { L.names = !L.names; b.setAttribute('aria-pressed', L.names); }
     else if (a === 'sound') { save.mute = !save.mute; persist(); b.setAttribute('aria-pressed', !save.mute); b.textContent = 'Sound ' + (save.mute ? 'off' : 'on'); save.mute ? Pond.stop() : Pond.start(); }
   }

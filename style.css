@@ -257,6 +257,8 @@ dd { margin: 0; font-weight: 500; }
 .lk-exit { display: flex; flex-direction: column; align-items: center; line-height: 1; min-height: 44px; padding: 5px 12px 6px; border-radius: 5px; border: 2px solid #fff; background: #0a8f4f; color: #fff; box-shadow: 0 0 0 2px #0a8f4f; }
 .lk-exit b { font: 700 19px var(--display); text-transform: uppercase; letter-spacing: .12em; } .lk-exit small { font-size: 10.5px; letter-spacing: .04em; }
 .lk-msg { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: min(520px, 86%); text-align: center; background: #0e2a35d9; border-radius: 10px; padding: 8px 14px; font-size: 16.5px; pointer-events: none; }
+.lk-say { position: absolute; z-index: 2; background: #fff; color: #15203a; font: 600 18px/1.2 var(--body); padding: 8px 13px; border-radius: 14px 14px 14px 2px; box-shadow: 0 3px 0 #0004; white-space: nowrap; pointer-events: none; animation: pop .25s both; }
+.lk-say[hidden] { display: none; }
 .lk-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 92%); max-height: 92%; overflow: auto; background: #f6f1e4; color: #23312b; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 40px #0008; touch-action: pan-y; }
 .lk-card[hidden] { display: none; }
 .lk-card h2 { color: #1f4a3a; } .lk-card > canvas { align-self: center; max-width: 100%; }

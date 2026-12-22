@@ -161,6 +161,7 @@ function julia(expr) {
     roll: { mouth: lip('M84 141q16-4 32 1'), bl: 'translate(0 -6)', br: 'translate(0 -6)', half: true },
     sceptic: { mouth: lip('M86 140q14-5 28 3'), bl: 'translate(0 -8) rotate(-7 78 84)', br: 'translate(0 3) rotate(5 122 84)' },
     shock: { mouth: '<ellipse cx="100" cy="142" rx="8.5" ry="11" fill="#7a2f35" stroke="#c0605f" stroke-width="3"/>', bl: 'translate(0 -9)', br: 'translate(0 -9)', wide: true },
+    dream: { mouth: lip('M84 137q16 11 32 0'), bl: 'translate(0 -2)', br: 'translate(0 -2)', zz: true },
     grimace: { mouth: '<path d="M80 134h40q3 8-2 13H82q-5-5-2-13z" fill="#fff" stroke="#c0605f" stroke-width="3" stroke-linejoin="round"/><path d="M90 134v13M100 134v13M110 134v13" stroke="#d9c9c4" stroke-width="1.5"/>', bl: 'rotate(11 78 84)', br: 'rotate(-11 122 84)' }
   }[expr] || {};
   const ry = X.wide ? 11 : 8.5;
@@ -188,6 +189,7 @@ function julia(expr) {
     <path d="M112 24c28 0 44 24 46 66 1 32 2 64 12 100 12-38 8-82 0-112-8-38-30-60-58-62z" fill="${J_HAIR}"/>
     <path d="M112 16C92 12 70 24 60 44c16-12 34-18 52-20 16 0 28 8 38 22-6-18-20-30-38-30z" fill="${J_ROOT}" opacity=".75"/>
     <path d="M58 70c-8 30-8 70-16 104M70 44c-12 18-18 40-20 60M160 96c2 30 6 56 10 80M150 60c6 12 8 26 9 40" fill="none" stroke="${J_LIGHT}" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+    ${X.zz ? '<g class="zz" fill="#fff" font-family="sans-serif" font-weight="700"><text x="146" y="64" font-size="20">z</text><text x="158" y="44" font-size="26">z</text><text x="170" y="22" font-size="32">Z</text></g>' : ''}
   </svg>`;
 }
 /* The helper: a German shepherd in a hi-vis harness, sitting, facing the queue. */
@@ -292,7 +294,7 @@ const Music = (() => {
   };
 })();
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) Music.stop(); else if (G && G.mode === 'door') Music.start();
+  if (document.hidden) Music.stop(); else if (G && G.mode === 'door' && !document.getElementById('lake')) Music.start();
 });
 
 const REASONS = { list: 'Not on the list', noid: 'No acceptable ID', under18: 'Under 18', notTheirs: "ID isn't theirs", drunk: 'Drunk', item: 'Prohibited item', search: 'Refused search' };

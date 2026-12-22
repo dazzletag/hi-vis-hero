@@ -1,5 +1,5 @@
 'use strict';
-/* The secret lake. Tap the door supervisor's face three times and she drifts off to go fishing.
+/* The secret lake. Tap the door supervisor's face three times and she drifts off to go fishing. (Ammo has a dream of his own: see zoomies.js.)
    This is an overlay on top of the main game: #app and the game state underneath are left untouched,
    so the Exit sign drops you back exactly where you were. Uses julia(), dog(), figure(), save and persist from game.js. */
 
@@ -410,7 +410,7 @@ const Lake = (() => {
   let taps = 0, lastTap = 0, dreaming = false;
   document.addEventListener('click', e => {
     const f = e.target.closest && e.target.closest('.jl');
-    if (!f || root || dreaming || f.closest('#lake')) return;
+    if (!f || root || dreaming || f.closest('#lake') || document.getElementById('dreamfade')) return;
     const now = Date.now(); taps = now - lastTap < 700 ? taps + 1 : 1; lastTap = now;
     if (taps < 3) return;
     taps = 0; dreaming = true;

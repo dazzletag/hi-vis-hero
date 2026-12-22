@@ -49,9 +49,10 @@ function menu() {
     <header class="mast">
       <div class="chev"></div>
       <div class="mast-in">
-        <p class="eyebrow">An unofficial night shift for door supervisors</p>
+        <div class="mast-txt"><p class="eyebrow">An unofficial night shift for door supervisors</p>
         <h1>Hi-Vis Hero</h1>
-        <p class="lede">Five posts, one long night. Score points for doing it by the book, lose them for doing it like Kev.</p>
+        <p class="lede">Five posts, one long night. Score points for doing it by the book, lose them for doing it like Kev.</p></div>
+        <div class="duo">${julia('wink')}${dog()}</div>
       </div>
       <div class="reflect"></div>
     </header>
@@ -92,7 +93,7 @@ function finish(id, score, review, note) {
   app.innerHTML = `
     <section class="card end">
       <p class="eyebrow">${m.post} · ${m.title} · shift over${save.name ? ', ' + esc(save.name) : ''}</p>
-      <div class="score">${score}</div>
+      <div class="end-top"><div class="score">${score}</div><div class="duo ${r >= 0.5 ? 'happy' : ''}">${julia(r >= 1 ? 'wink' : r >= 0.5 ? 'neutral' : 'roll')}${dog()}</div></div>
       <h2>${verdict}</h2>
       ${note ? `<p>${note}</p>` : ''}
       <p class="small">${score > prev ? (prev ? `New personal best. Your old one was ${prev}.` : 'First score on the board for this post.') : `Your best here is ${prev}.`}
@@ -148,6 +149,76 @@ function figure(p, vest) {
       <circle cx="9.5" cy="88" r="4.5" fill="${p.skin}"/><circle cx="50.5" cy="88" r="4.5" fill="${p.skin}"/>`}
     <g transform="translate(5 2) scale(.5)">${f.front}</g></svg>`;
 }
+/* The door supervisor, drawn large so her face can act. Expressions: neutral, wink, roll (eye roll),
+   sceptic (one eyebrow up), shock, grimace. The movement itself is CSS, keyed off the j-<expr> class. */
+const J_SKIN = '#f7d5c0', J_HAIR = '#c4763a', J_LIGHT = '#e2a560', J_ROOT = '#8a4f2a', J_LASH = '#5b3a24';
+const J_MINI = { skin: J_SKIN, hair: J_HAIR, style: 2, beard: false, specs: false, top: '#171b29' };
+function julia(expr) {
+  const lip = d => `<path d="${d}" fill="none" stroke="#c0605f" stroke-width="4.5" stroke-linecap="round"/>`;
+  const X = {
+    neutral: { mouth: lip('M82 137q19 13 38-3') },
+    wink: { mouth: lip('M80 135q22 18 42-8') + '<path d="M125 124q4 4 1 9" fill="none" stroke="#e0a590" stroke-width="2.2" stroke-linecap="round"/>', bl: 'translate(0 -4)', br: 'translate(0 3)' },
+    roll: { mouth: lip('M84 141q16-4 32 1'), bl: 'translate(0 -6)', br: 'translate(0 -6)', half: true },
+    sceptic: { mouth: lip('M86 140q14-5 28 3'), bl: 'translate(0 -8) rotate(-7 78 84)', br: 'translate(0 3) rotate(5 122 84)' },
+    shock: { mouth: '<ellipse cx="100" cy="142" rx="8.5" ry="11" fill="#7a2f35" stroke="#c0605f" stroke-width="3"/>', bl: 'translate(0 -9)', br: 'translate(0 -9)', wide: true },
+    grimace: { mouth: '<path d="M80 134h40q3 8-2 13H82q-5-5-2-13z" fill="#fff" stroke="#c0605f" stroke-width="3" stroke-linejoin="round"/><path d="M90 134v13M100 134v13M110 134v13" stroke="#d9c9c4" stroke-width="1.5"/>', bl: 'rotate(11 78 84)', br: 'rotate(-11 122 84)' }
+  }[expr] || {};
+  const ry = X.wide ? 11 : 8.5;
+  const eye = (cx, side) => `
+    <clipPath id="jc${side}"><ellipse cx="${cx}" cy="100" rx="12.5" ry="${ry}"/></clipPath>
+    <g clip-path="url(#jc${side})"><ellipse cx="${cx}" cy="100" rx="12.5" ry="${ry}" fill="#fff"/>
+      <g class="pupil"><circle cx="${cx}" cy="100.5" r="6.4" fill="#6d9cc6"/><circle cx="${cx}" cy="100.5" r="3" fill="#1c2733"/><circle cx="${cx - 2.2}" cy="98" r="1.6" fill="#fff"/></g>
+      ${X.half ? `<rect x="${cx - 14}" y="86" width="28" height="11" fill="${J_SKIN}"/>` : ''}</g>
+    <path d="M${cx - 13.5} ${X.half ? 97.5 : 99}q13.5-${X.half ? 3 : X.wide ? 15 : 11} 27 0" fill="none" stroke="${J_LASH}" stroke-width="2.8" stroke-linecap="round"/>
+    <g class="lid lid${side}"><ellipse cx="${cx}" cy="99" rx="15" ry="12.5" fill="${J_SKIN}"/><path d="M${cx - 12} 101q12 7 24 0" fill="none" stroke="${J_LASH}" stroke-width="2.8" stroke-linecap="round"/></g>`;
+  return `<svg class="jl j-${expr}" viewBox="0 0 200 220" role="img" aria-label="The door supervisor">
+    <path d="M34 110C24 38 66 12 106 14c48 0 72 34 64 98 8 36 16 62 6 108H24c-12-36-2-70 10-110z" fill="${J_HAIR}"/>
+    <path d="M30 220c2-35 30-48 56-50h28c26 2 54 15 56 50z" fill="#171b29"/>
+    <path d="M44 220c2-28 18-42 38-47l16 47zM156 220c-2-28-18-42-38-47l-16 47z" fill="#ffe11a"/>
+    <path d="M47 200h44l3 9H45zM153 200h-44l-3 9h49z" fill="#cdd6e4"/>
+    <path d="M86 150h28v24q-14 10-28 0z" fill="#eec3ab"/>
+    <ellipse cx="100" cy="104" rx="55" ry="59" fill="${J_SKIN}"/>
+    <circle cx="68" cy="123" r="11" fill="#f29c96" opacity=".38"/><circle cx="132" cy="123" r="11" fill="#f29c96" opacity=".38"/>
+    ${eye(78, 'l')}${eye(122, 'r')}
+    <path class="brow" d="M63 86q14-9 28-3" transform="${X.bl || ''}" fill="none" stroke="#a8693a" stroke-width="3.6" stroke-linecap="round"/>
+    <path class="brow" d="M109 83q14-6 28 3" transform="${X.br || ''}" fill="none" stroke="#a8693a" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M101 108q-6 13 2 15" fill="none" stroke="#dba58d" stroke-width="2.6" stroke-linecap="round"/>
+    ${X.mouth || ''}
+    <path d="M112 24C80 22 50 42 44 90c-3 32-1 64-10 100-14-36-12-82-2-112C40 36 78 10 112 16z" fill="${J_HAIR}"/>
+    <path d="M112 24c28 0 44 24 46 66 1 32 2 64 12 100 12-38 8-82 0-112-8-38-30-60-58-62z" fill="${J_HAIR}"/>
+    <path d="M112 16C92 12 70 24 60 44c16-12 34-18 52-20 16 0 28 8 38 22-6-18-20-30-38-30z" fill="${J_ROOT}" opacity=".75"/>
+    <path d="M58 70c-8 30-8 70-16 104M70 44c-12 18-18 40-20 60M160 96c2 30 6 56 10 80M150 60c6 12 8 26 9 40" fill="none" stroke="${J_LIGHT}" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  </svg>`;
+}
+/* The helper: a German shepherd in a hi-vis harness, sitting, facing the queue. */
+function dog() {
+  return `<svg class="dg" viewBox="0 -4 80 84" role="img" aria-label="Sarge the German shepherd">
+    <path class="tail" d="M62 70q15-2 15-20-6 11-17 11z" fill="#2a2422"/>
+    <ellipse cx="52" cy="60" rx="17" ry="15" fill="#c98a45"/>
+    <path d="M36 34c14-6 32 6 32 28-8-12-18-16-30-16z" fill="#2a2422"/>
+    <path d="M30 36c-3 16-1 32 3 40h12c3-16 2-30-3-42z" fill="#d9a05a"/>
+    <rect x="30" y="54" width="6.5" height="22" rx="3" fill="#c98a45"/><rect x="39" y="54" width="6.5" height="22" rx="3" fill="#c98a45"/>
+    <path d="M48 76h14q4-1 3-5H51z" fill="#c98a45"/>
+    <path d="M29.500 43h15v7h-15z" fill="#ffe11a"/><path d="M29.500 45.500h15v2h-15z" fill="#cdd6e4"/>
+    <g class="head"><path d="M30 14L35-2l6 18zM20 15L24 0l8 13z" fill="#2a2422"/><path d="M33 13l2-8 3 9zM23 13l2-7 4 6z" fill="#c98a45"/>
+      <ellipse cx="30" cy="25" rx="13" ry="12" fill="#c98a45"/>
+      <path class="tongue" d="M11 33q1 10 6 1z" fill="#f08aa0"/>
+      <path d="M21 19L4 27q-2 6 4 8l17-1z" fill="#2a2422"/><circle cx="5.500" cy="28" r="2.400" fill="#000"/>
+      <circle cx="25" cy="21" r="2.100" fill="#1b1310"/><circle cx="24.400" cy="20.400" r=".7" fill="#fff"/></g>
+  </svg>`;
+}
+const DOG_HINTS = {
+  clean: "Sarge wags his tail and leans in for a fuss. He likes this one.",
+  list: "Sarge noses the clipboard and whines. Something about that name.",
+  under: "Sarge looks from the date of birth to you and back again. He can count, apparently.",
+  noid: "Sarge stares at their empty hand, waiting for some proper ID.",
+  badid: "Sarge gives that card a long, disappointed look.",
+  photo: "Sarge looks at the ID photo, then the punter, then the photo. Low growl.",
+  name: "Sarge's ears go up when they say their name. He's read the ID.",
+  drunk: "Sarge sneezes. Twice. That'll be the fumes.",
+  item: "Sarge sits bolt upright and barks at the bag.",
+  search: "Sarge plants himself in front of the bag and won't budge."
+};
 const SHADOW = '<svg viewBox="0 0 60 150" aria-hidden="true"><circle cx="30" cy="26" r="12"/><path d="M12 52q0-12 18-12t18 12v44H12z"/><rect x="19" y="92" width="9" height="56" rx="4"/><rect x="32" y="92" width="9" height="56" rx="4"/></svg>';
 
 /* Club music, synthesised with Web Audio and played through a low-pass filter so it sounds like it's coming
@@ -308,12 +379,12 @@ function startDoor() {
     list: list.slice().sort((a, b) => a.split(' ')[1].localeCompare(b.split(' ')[1])),
     pool: shuffle(list), out: names.slice(12),
     plan: shuffle(['clean', 'clean', 'clean18', 'cleanOld', 'cleanCostume', ...probs]), stats: { right: 0 }, misses: [],
-    me: Object.assign(randAv(), { specs: false }) };
+    biscuits: 3 };
   Music.start();
   nextPunter();
 }
 function nextPunter() {
-  G.p = makePunter(G.plan[G.n]); G.t0 = Date.now(); G.res = null; G.refusing = false; G.anim = 'arrive'; G.say = null;
+  G.p = makePunter(G.plan[G.n]); G.p.type = G.plan[G.n]; G.hint = null; G.dog = ''; G.t0 = Date.now(); G.res = null; G.refusing = false; G.anim = 'arrive'; G.say = null;
   renderDoor();
 }
 function renderDoor() {
@@ -326,7 +397,9 @@ function renderDoor() {
     actions = `<section class="card"><h3>Refuse. On what grounds?</h3><div class="row">${Object.entries(REASONS).map(([k, v]) => `<button class="btn no sm" data-act="door-refuse" data-r="${k}">${v}</button>`).join('')}
       <button class="btn ghost sm" data-act="door-back">Back</button></div></section>`;
   } else {
-    actions = `<div class="row"><button class="btn" data-act="door-admit">Let them in</button><button class="btn no" data-act="door-ask">Not tonight</button></div>`;
+    actions = `<div class="row"><button class="btn" data-act="door-admit">Let them in</button><button class="btn no" data-act="door-ask">Not tonight</button>
+      <button class="btn ghost" data-act="door-hint" ${G.biscuits && !G.hint ? '' : 'disabled'}>Ask Sarge · ${G.biscuits} biscuit${G.biscuits === 1 ? '' : 's'}</button></div>
+      ${G.hint ? `<p class="hint">${esc(G.hint)} <span>No speed bonus on this one.</span></p>` : ''}`;
   }
   app.innerHTML = `
     ${hud("Name's not down", [['Punter', `${G.n + 1}/${G.total}`], ['Strikes', `<span class="strikes">${'✕'.repeat(G.strikes) || '–'}</span>`], ['Score', G.score]],
@@ -336,7 +409,9 @@ function renderDoor() {
       <div class="queue" aria-hidden="true">${SHADOW.repeat(Math.min(4, G.total - G.n - 1))}</div>
       <div class="cdoor" aria-hidden="true"><div class="lights"></div><div class="leaf"></div></div>
       <div class="spill" aria-hidden="true"></div>
-      <div class="bouncer">${figure(G.me, true)}</div>
+      <div class="bouncer">${figure(J_MINI, true)}</div>
+      <div class="dog ${G.dog}">${dog()}</div>
+      <div class="jcam">${julia(r ? (r.cls === 'good' ? (G.anim === 'in' ? 'wink' : 'roll') : r.cls === 'half' ? 'grimace' : 'shock') : G.refusing ? 'sceptic' : 'neutral')}</div>
       <div class="rope" aria-hidden="true"><i></i><i></i><b></b></div>
       <div class="walker ${p.reason === 'drunk' ? 'drunk' : ''}"><div class="bob">${figure(p.av)}</div></div>
       <p class="bubble">“${esc(G.say || p.quote)}”</p>
@@ -363,7 +438,7 @@ function renderDoor() {
 }
 function doorDecide(admit, reason) {
   const p = G.p;
-  const speed = Math.max(0, Math.round(50 - (Date.now() - G.t0) / 1000 * 2.5));
+  const speed = G.hint ? 0 : Math.max(0, Math.round(50 - (Date.now() - G.t0) / 1000 * 2.5));
   let res;
   if (p.admit && admit) res = { cls: 'good', head: pick(['In you go.', 'Good call.', 'Lovely. Have a good night.']), pts: 100 + speed, speed };
   else if (p.admit) res = { cls: 'bad', head: 'You turned away a perfectly good guest.', pts: -75, strike: true };
@@ -375,6 +450,7 @@ function doorDecide(admit, reason) {
   if (res.cls === 'good') G.stats.right++; else G.misses.push(`<b>${esc(p.name)}</b>: ${esc(p.why)}`);
   G.res = res; G.refusing = false;
   G.anim = admit ? 'in' : 'out';
+  G.dog = res.cls === 'good' ? 'happy' : '';
   G.say = pick(PARTING[(admit ? 'in' : 'out') + (res.cls === 'bad' ? 'Bad' : 'Ok')]);
   if (admit) Music.open();
   renderDoor();
@@ -613,6 +689,7 @@ const ACTIONS = {
   'door-back': () => { G.refusing = false; renderDoor(); },
   'door-refuse': d => doorDecide(false, d.r),
   'door-next': doorNext,
+  'door-hint': () => { if (!G.biscuits || G.hint || G.res) return; G.biscuits--; G.hint = DOG_HINTS[G.p.type] || DOG_HINTS.clean; G.dog = G.p.admit ? 'happy' : 'alert'; renderDoor(); },
   mute: () => { save.mute = !save.mute; persist(); save.mute ? Music.stop() : Music.start(); renderDoor(); },
   'howl-flag': d => { const k = +d.k; G.flags.has(k) ? G.flags.delete(k) : G.flags.add(k); renderHowl(); },
   'howl-submit': howlSubmit,

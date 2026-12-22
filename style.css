@@ -244,7 +244,20 @@ dd { margin: 0; font-weight: 500; }
 .pt-pad button:hover { border-color: var(--hivis); } .pt-pad button:active { background: var(--panel-2); border-color: var(--hivis); }
 .pt-pad svg { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .pt-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; } .pt-side .btn { flex: 1; }
-@media (max-width: 700px) { .pt-view { aspect-ratio: 4 / 3; } .pt-where { font-size: 17px; right: 106px; } .pt-toast { font-size: 14.5px; } .pt-side .btn { font-size: 18px; padding: 8px 10px; } }
+@media (max-width: 700px) { .pt-view { aspect-ratio: 4 / 3; } .pt-where { font-size: 17px; right: 106px; } .pt-toast { font-size: 14.5px; } .pt-side .btn { font-size: 18px; padding: 8px 10px; } .spook canvas { width: 84px; height: 110px; } }
+/* The graveyard shift: the unlockable fun mode of the patrol */
+.rota button.bonus { border-left-color: #7dffa8; background: linear-gradient(90deg, #211a40, var(--panel) 70%); }
+.rota button.bonus:hover { border-color: #7dffa8; }
+.rota button.bonus .time { color: #7dffa8; }
+.spook { background: linear-gradient(160deg, #1d1738, #101a30); border: 2px solid #3a2f66; gap: 12px; }
+.spook-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.spook h1 { color: #7dffa8; font-size: clamp(36px, 7vw, 60px); }
+.spook canvas { width: 120px; height: 157px; flex: none; }
+.spook p { max-width: 64ch; }
+.spook .policy { font-size: 15.5px; display: flex; flex-direction: column; gap: 4px; }
+.pips { display: inline-flex; gap: 4px; vertical-align: middle; }
+.pips i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--bad); }
+.pips i.on { background: var(--bad); }
 .log { list-style: none; margin: 0; padding: 0; font-size: 15px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 .log li:first-child { color: var(--ink); }
 .pulse { animation: pulse 1s infinite alternate; }

@@ -35,6 +35,14 @@ const MODES = [
     blurb: "Sixty seconds to spell messages in the phonetic alphabet. K is not for Kevin.",
     verdicts: ["Say again, over. All of it.", "Loud and clear, mostly.", "Lima Echo Golf Echo November Delta."] }
 ];
+/* Extras that appear on the rota once unlocked. They keep a best score but don't count towards your rank. */
+const BONUS = [
+  { id: 'spook', time: '03:33', post: 'After dark', title: 'The graveyard shift', par: 1500, start: () => Patrol.intro(),
+    blurb: "Sinister Steve and his undead mates are loose on site. Throw things at them until they leave.",
+    verdicts: ["Steve has put you on his list.", "Mostly unhaunted. Mostly.", "Refused, the lot of them. Even the dead respect the rope."] }
+];
+const modeById = id => MODES.concat(BONUS).find(m => m.id === id);
+const funUnlocked = () => !!(save.patrolDone || save.best.patrol > 0);   // finish a patrol to unlock the graveyard shift
 const RANKS = [[0, 'Trainee torch holder'], [1200, 'Clipboard carrier'], [2800, 'Door supervisor'], [4500, 'Team leader'], [6000, 'Head of security'], [7200, 'Legend of the lanyard']];
 const totalBest = () => MODES.reduce((s, m) => s + (save.best[m.id] || 0), 0);
 const rankFor = t => RANKS.filter(r => t >= r[0]).pop()[1];
@@ -65,8 +73,8 @@ function menu() {
       <div class="stat">${next ? `Next rank at <b>${next[0]}</b>` : `Top rank <b>Reached</b>`}</div>
     </section>
     <h2>Tonight's rota</h2>
-    <ol class="rota">${MODES.map(m => `
-      <li><button data-act="play" data-id="${m.id}">
+    <ol class="rota">${MODES.flatMap(m => m.id === 'patrol' && funUnlocked() ? [m, BONUS[0]] : [m]).map(m => `
+      <li><button data-act="play" data-id="${m.id}" class="${BONUS.includes(m) ? 'bonus' : ''}">
         <span class="time">${m.time}<small>${m.post}</small></span>
         <span class="what"><b>${m.title}</b><span>${m.blurb}</span></span>
         <span class="best">Best <b>${save.best[m.id] || 0}</b></span>
@@ -82,7 +90,7 @@ function hud(title, bits, extra) {
 function finish(id, score, review, note) {
   stopTimer(); Music.stop();
   score = Math.max(0, Math.round(score));
-  const m = MODES.find(x => x.id === id);
+  const m = modeById(id);
   const prev = save.best[id] || 0;
   const before = rankFor(totalBest());
   if (score > prev) { save.best[id] = score; persist(); }
@@ -647,7 +655,8 @@ function renderRadio() {
 /* ---------- Wiring ---------- */
 
 const ACTIONS = {
-  play: d => { const m = MODES.find(x => x.id === d.id); window.scrollTo(0, 0); m.start(); },
+  play: d => { const m = modeById(d.id); window.scrollTo(0, 0); m.start(); },
+  'spook-go': () => { window.scrollTo(0, 0); Patrol.start(true); },
   quit: () => { menu(); window.scrollTo(0, 0); },
   'door-admit': () => doorDecide(true),
   'door-ask': () => { G.refusing = true; renderDoor(); },

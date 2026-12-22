@@ -1,0 +1,531 @@
+'use strict';
+/* Hi-Vis Hero game logic. Content (questions, scenarios, rooms) is in data.js. */
+
+const app = document.getElementById('app');
+const KEY = 'hivishero.v1';
+const save = { name: '', best: {} };
+try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* storage unavailable */ }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } };
+
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtDate = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const signed = n => (n > 0 ? '+' : '') + n;
+
+let G = null;       // current game state
+let timer = null;
+const stopTimer = () => { clearInterval(timer); timer = null; };
+
+const MODES = [
+  { id: 'door', time: '21:00', post: 'Front door', title: "Name's not down", par: 1700, start: startDoor,
+    blurb: "Twelve punters, one guest list. Check the list, the ID, the bag and the state of them.",
+    verdicts: ["The queue has started letting itself in.", "Solid. The rope respects you.", "Nobody gets past you. Nobody."] },
+  { id: 'howl', time: '23:30', post: 'Back office', title: 'Spot the howler', par: 1200, start: startHowl,
+    blurb: "Read how a colleague handled it. Tap every mistake. Leave the good bits alone.",
+    verdicts: ["You'd have signed that report off, wouldn't you.", "Sharp eyes. A few slipped past.", "Trainer material. Insufferable, but correct."] },
+  { id: 'patrol', time: '02:00', post: 'Factory', title: 'Night patrol', par: 1500, start: startPatrol,
+    blurb: "Walk the site, deal with what you find, and don't forget your check calls.",
+    verdicts: ["Control are sending Brian to find you.", "Site secure, more or less.", "Textbook patrol. The fox salutes you."] },
+  { id: 'quiz', time: '04:00', post: 'Gatehouse', title: 'Quick fire', par: 1300, start: startQuiz,
+    blurb: "Ten questions against the clock. Faster answers and streaks score more.",
+    verdicts: ["Might be worth another look at the handbook.", "You'd pass. Comfortably.", "Did you write the exam?"] },
+  { id: 'radio', time: '05:30', post: 'Control room', title: 'Radio check', par: 600, start: startRadio,
+    blurb: "Sixty seconds to spell messages in the phonetic alphabet. K is not for Kevin.",
+    verdicts: ["Say again, over. All of it.", "Loud and clear, mostly.", "Lima Echo Golf Echo November Delta."] }
+];
+const RANKS = [[0, 'Trainee torch holder'], [1200, 'Clipboard carrier'], [2800, 'Door supervisor'], [4500, 'Team leader'], [6000, 'Head of security'], [7200, 'Legend of the lanyard']];
+const totalBest = () => MODES.reduce((s, m) => s + (save.best[m.id] || 0), 0);
+const rankFor = t => RANKS.filter(r => t >= r[0]).pop()[1];
+
+/* ---------- Menu and end screen ---------- */
+
+function menu() {
+  stopTimer(); G = null;
+  const total = totalBest();
+  const next = RANKS.find(r => r[0] > total);
+  app.innerHTML = `
+    <header class="mast">
+      <div class="chev"></div>
+      <div class="mast-in">
+        <p class="eyebrow">An unofficial night shift for door supervisors</p>
+        <h1>Hi-Vis Hero</h1>
+        <p class="lede">Five posts, one long night. Score points for doing it by the book, lose them for doing it like Kev.</p>
+      </div>
+      <div class="reflect"></div>
+    </header>
+    <section class="badge">
+      <label for="callsign">Name on the badge
+        <input id="callsign" maxlength="20" autocomplete="off" placeholder="Your name or call sign" value="${esc(save.name)}">
+      </label>
+      <div class="stat">Rank <b>${rankFor(total)}</b></div>
+      <div class="stat">Total of best scores <b>${total}</b></div>
+      <div class="stat">${next ? `Next rank at <b>${next[0]}</b>` : `Top rank <b>Reached</b>`}</div>
+    </section>
+    <h2>Tonight's rota</h2>
+    <ol class="rota">${MODES.map(m => `
+      <li><button data-act="play" data-id="${m.id}">
+        <span class="time">${m.time}<small>${m.post}</small></span>
+        <span class="what"><b>${m.title}</b><span>${m.blurb}</span></span>
+        <span class="best">Best <b>${save.best[m.id] || 0}</b></span>
+      </button></li>`).join('')}
+    </ol>
+    <p class="small">For fun and revision only. Law references are for England and Wales and follow the SIA door supervisor course, but this is not official training or legal advice. If your employer's assignment instructions say something different, they win.</p>`;
+}
+
+function hud(title, bits) {
+  return `<div class="hud"><button class="btn ghost sm" data-act="quit">‹ Rota</button><strong>${title}</strong><span class="sp"></span>${bits.map(([k, v, cls]) => `<span class="bit">${k}<b id="hud-${k.toLowerCase().replace(/\W/g, '')}" class="${cls || ''}">${v}</b></span>`).join('')}</div>`;
+}
+
+function finish(id, score, review, note) {
+  stopTimer();
+  score = Math.max(0, Math.round(score));
+  const m = MODES.find(x => x.id === id);
+  const prev = save.best[id] || 0;
+  const before = rankFor(totalBest());
+  if (score > prev) { save.best[id] = score; persist(); }
+  const after = rankFor(totalBest());
+  const r = score / m.par;
+  const verdict = r >= 1 ? m.verdicts[2] : r >= 0.5 ? m.verdicts[1] : m.verdicts[0];
+  G = null;
+  app.innerHTML = `
+    <section class="card end">
+      <p class="eyebrow">${m.post} · ${m.title} · shift over${save.name ? ', ' + esc(save.name) : ''}</p>
+      <div class="score">${score}</div>
+      <h2>${verdict}</h2>
+      ${note ? `<p>${note}</p>` : ''}
+      <p class="small">${score > prev ? (prev ? `New personal best. Your old one was ${prev}.` : 'First score on the board for this post.') : `Your best here is ${prev}.`}
+      ${after !== before ? ` You've been promoted to <b>${after}</b>.` : ''}</p>
+      ${review && review.length ? `<h3>Debrief</h3><ul class="review">${review.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+      <div class="row"><button class="btn" data-act="play" data-id="${id}">Go again</button><button class="btn ghost" data-act="quit">Back to the rota</button></div>
+    </section>`;
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 1. The door ---------- */
+
+const SKIN = ['#f2c9a5', '#e0a878', '#c58a5c', '#9a6440', '#6e452c'];
+const HAIR = ['#2a1d14', '#6b3f1d', '#c9952b', '#b5341f', '#8c8f96', '#3d2f6b'];
+const TOPS = ['#d1495b', '#2e86ab', '#3caa6b', '#8d5fd3', '#e59f2e', '#56627a'];
+const randAv = () => ({ skin: pick(SKIN), hair: pick(HAIR), style: rnd(5), beard: rnd(4) === 0, specs: rnd(4) === 0, top: pick(TOPS) });
+function otherAv(a) {
+  const pickNot = (arr, v) => pick(arr.filter(x => x !== v));
+  return { skin: pickNot(SKIN, a.skin), hair: pickNot(HAIR, a.hair), style: (a.style + 1 + rnd(4)) % 5, beard: !a.beard, specs: !a.specs, top: a.top };
+}
+function avatar(p, size, idPhoto) {
+  const h = p.hair;
+  const back = p.style === 2 ? `<path d="M22 86V44c0-18 12-28 28-28s28 10 28 28v42z" fill="${h}"/>` : '';
+  const cap = `<path d="M26 45c0-19 10-27 24-27s24 8 24 27c-4-9-12-13-24-13s-20 4-24 13z" fill="${h}"/>`;
+  const top = p.style === 0 ? '' : p.style === 3 ? `<path d="M44 32V13q6-7 12 0v19z" fill="${h}"/>`
+    : p.style === 4 ? [30, 40, 50, 60, 70].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 22 : 27}" r="9" fill="${h}"/>`).join('') : cap;
+  return `<svg class="av" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${idPhoto ? 'ID photo' : 'The person in front of you'}">
+    <rect width="100" height="100" fill="${idPhoto ? '#b9c6dc' : '#253863'}"/>${back}
+    <path d="M18 100c0-17 14-23 32-23s32 6 32 23z" fill="${idPhoto ? '#6d7890' : p.top}"/>
+    <circle cx="50" cy="48" r="24" fill="${p.skin}"/>${top}
+    ${p.beard ? `<path d="M28 54q22 34 44 0q-3 22-22 22T28 54z" fill="${h}"/>` : ''}
+    <circle cx="41" cy="46" r="2.6" fill="#1b1b1b"/><circle cx="59" cy="46" r="2.6" fill="#1b1b1b"/>
+    <path d="M43 59q7 5 14 0" stroke="${p.beard ? '#f4e9dd' : '#1b1b1b'}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    ${p.specs ? `<g fill="none" stroke="#1b1b1b" stroke-width="2.2"><circle cx="41" cy="46" r="7"/><circle cx="59" cy="46" r="7"/><path d="M48 46h4"/></g>` : ''}
+  </svg>`;
+}
+
+const REASONS = { list: 'Not on the list', noid: 'No acceptable ID', under18: 'Under 18', notTheirs: "ID isn't theirs", drunk: 'Drunk', item: 'Prohibited item', search: 'Refused search' };
+
+function dobFor(today, years, extraDays) {
+  const d = new Date(today); d.setFullYear(d.getFullYear() - years); d.setDate(d.getDate() - extraDays); return d;
+}
+function ageOn(dob, today) {
+  let a = today.getFullYear() - dob.getFullYear();
+  if (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) a--;
+  return a;
+}
+
+function makePunter(type) {
+  const av = randAv();
+  const name = type === 'list' ? G.out.pop() : G.pool.pop();
+  const years = 19 + rnd(38);
+  const p = { av, name, looks: Math.max(18, years + rnd(5) - 2), manner: pick(CALM), bag: pick(BAGS), quote: pick(QUOTES.clean),
+    id: { type: pick(GOOD_ID), name, dob: dobFor(G.today, years, 1 + rnd(350)), av }, admit: true, reason: null,
+    why: "On the list, proper ID, sober, nothing dodgy in the bag. In they go." };
+  const refuse = (reason, why, quoteKey) => { p.admit = false; p.reason = reason; p.why = why; p.quote = pick(QUOTES[quoteKey]); };
+  switch (type) {
+    case 'clean18': {
+      const days = 1 + rnd(20);
+      p.id.dob = dobFor(G.today, 18, days); p.looks = 18;
+      p.why = `Turned 18 ${days} day${days > 1 ? 's' : ''} ago. They look young, you checked, the ID proves it. That's Challenge 25 doing its job.`;
+      break; }
+    case 'cleanOld':
+      p.looks = 58 + rnd(15); p.id = null; p.quote = pick(QUOTES.old);
+      p.why = "Challenge 25 is for people who look under 25. Nobody is mistaking this guest for 24, so no ID is needed.";
+      break;
+    case 'cleanCostume':
+      p.manner = pick(COSTUMES); p.quote = pick(QUOTES.costume);
+      p.why = "Odd is not a reason to refuse. There's no dress code tonight, and the list, the ID and the bag all check out.";
+      break;
+    case 'list':
+      refuse('list', `${name} is not on tonight's list. Being friends with the DJ's cousin is not a category of guest.`, 'list');
+      break;
+    case 'under': {
+      const y = rnd(4) === 0 ? 16 : 17;
+      p.id.dob = dobFor(G.today, y, rnd(300)); p.looks = 17 + rnd(4);
+      refuse('under18', `Born ${fmtDate(p.id.dob)}, which makes them ${ageOn(p.id.dob, G.today)}. On the list or not, under 18s don't come in.`, 'under');
+      break; }
+    case 'noid':
+      p.looks = 18 + rnd(5); p.id = null;
+      refuse('noid', "They look under 25 and can't prove their age. Challenge 25: no ID, no entry.", 'noid');
+      break;
+    case 'badid':
+      p.looks = 18 + rnd(6); p.id.type = pick(BAD_ID);
+      refuse('noid', `A ${p.id.type.toLowerCase()} doesn't count. It has to be a passport, a photocard driving licence or a card with the PASS hologram.`, 'badid');
+      break;
+    case 'photo':
+      p.id.av = otherAv(av);
+      refuse('notTheirs', "The photo on that ID is somebody else. Using another person's ID is an offence, and it doesn't get you in.", 'photo');
+      break;
+    case 'name':
+      p.id.name = G.out.pop();
+      refuse('notTheirs', `They gave the name ${name}, but the ID says ${p.id.name}. Somebody is borrowing a place on the list.`, 'name');
+      break;
+    case 'drunk':
+      p.manner = pick(DRUNK);
+      refuse('drunk', "It's an offence to sell alcohol to someone who is drunk, so they don't come in. Refuse politely, and check they can get home safely.", 'drunk');
+      break;
+    case 'item': {
+      const c = pick(CONTRABAND);
+      p.bag = `${p.bag}, and ${c[0]}`;
+      refuse('item', c[1], 'item');
+      break; }
+    case 'search':
+      p.bag = null;
+      refuse('search', "You have no power to search without consent, so you don't. But searching is a condition of entry: no search, no entry.", 'search');
+      break;
+  }
+  return p;
+}
+
+function startDoor() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const firsts = shuffle(FIRST), lasts = shuffle(LAST);
+  const names = firsts.map((f, i) => f + ' ' + lasts[i]);
+  const list = names.slice(0, 12);
+  const probs = shuffle(['list', 'list', 'under', 'noid', 'badid', 'photo', 'name', 'drunk', 'item', 'search']).slice(0, 7);
+  G = { mode: 'door', score: 0, strikes: 0, n: 0, total: 12, today,
+    list: list.slice().sort((a, b) => a.split(' ')[1].localeCompare(b.split(' ')[1])),
+    pool: shuffle(list), out: names.slice(12),
+    plan: shuffle(['clean', 'clean', 'clean18', 'cleanOld', 'cleanCostume', ...probs]), stats: { right: 0 }, misses: [] };
+  nextPunter();
+}
+function nextPunter() {
+  G.p = makePunter(G.plan[G.n]); G.t0 = Date.now(); G.res = null; G.refusing = false;
+  renderDoor();
+}
+function renderDoor() {
+  const p = G.p, r = G.res;
+  let actions;
+  if (r) {
+    actions = `<section class="card fb ${r.cls}"><h2>${r.head}</h2><p>${esc(p.why)}</p><p class="pts">${signed(r.pts)} points${r.speed ? ` (includes ${r.speed} for speed)` : ''}</p>
+      <div class="row"><button class="btn" data-act="door-next">${G.n + 1 >= G.total || G.strikes >= 3 ? 'End of shift' : 'Next in the queue'}</button></div></section>`;
+  } else if (G.refusing) {
+    actions = `<section class="card"><h3>Refuse. On what grounds?</h3><div class="row">${Object.entries(REASONS).map(([k, v]) => `<button class="btn no sm" data-act="door-refuse" data-r="${k}">${v}</button>`).join('')}
+      <button class="btn ghost sm" data-act="door-back">Back</button></div></section>`;
+  } else {
+    actions = `<div class="row"><button class="btn" data-act="door-admit">Let them in</button><button class="btn no" data-act="door-ask">Not tonight</button></div>`;
+  }
+  app.innerHTML = `
+    ${hud("Name's not down", [['Punter', `${G.n + 1}/${G.total}`], ['Strikes', `<span class="strikes">${'✕'.repeat(G.strikes) || '–'}</span>`], ['Score', G.score]])}
+    <div class="door">
+      <section class="card punter">
+        <h3>At the rope</h3>
+        <div class="top">${avatar(p.av, 96)}<p class="says">“${esc(p.quote)}”</p></div>
+        <dl><dt>Gives name</dt><dd>${esc(p.name)}</dd><dt>Looks about</dt><dd>${p.looks}</dd><dt>Manner</dt><dd>${esc(p.manner)}</dd>
+        <dt>Bag search</dt><dd>${p.bag ? esc(p.bag) : 'Refuses to open the bag'}</dd></dl>
+      </section>
+      ${p.id ? `<section class="card idcard"><h3>${esc(p.id.type)}</h3><div class="top">${avatar(p.id.av, 76, true)}
+        <dl><dt>Name</dt><dd>${esc(p.id.name)}</dd><dt>Born</dt><dd>${fmtDate(p.id.dob)}</dd></dl></div></section>`
+      : `<section class="card idcard none"><h3>No ID offered</h3><p>Pats pockets. Shrugs.</p></section>`}
+      <section class="card list">
+        <h3>Guest list · ${fmtDate(G.today)}</h3>
+        <ul class="guest">${G.list.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+        <h3>Door policy</h3>
+        <ol class="policy"><li>Name on the list.</li><li>Over 18s only. Challenge 25.</li><li>ID means passport, photocard driving licence or PASS card.</li><li>Nobody who is drunk.</li><li>Bag search is a condition of entry.</li><li>No dress code tonight.</li></ol>
+      </section>
+    </div>
+    ${actions}`;
+}
+function doorDecide(admit, reason) {
+  const p = G.p;
+  const speed = Math.max(0, Math.round(50 - (Date.now() - G.t0) / 1000 * 2.5));
+  let res;
+  if (p.admit && admit) res = { cls: 'good', head: pick(['In you go.', 'Good call.', 'Lovely. Have a good night.']), pts: 100 + speed, speed };
+  else if (p.admit) res = { cls: 'bad', head: 'You turned away a perfectly good guest.', pts: -75, strike: true };
+  else if (admit) res = { cls: 'bad', head: "That one shouldn't have got in.", pts: -100, strike: true };
+  else if (reason === p.reason) res = { cls: 'good', head: pick(['Not tonight. Correct.', 'Good spot.', 'Refused, and for the right reason.']), pts: 150 + speed, speed };
+  else res = { cls: 'half', head: `Right to refuse, wrong reason. It was: ${REASONS[p.reason].toLowerCase()}.`, pts: 50 };
+  G.score += res.pts;
+  if (res.strike) G.strikes++;
+  if (res.cls === 'good') G.stats.right++; else G.misses.push(`<b>${esc(p.name)}</b>: ${esc(p.why)}`);
+  G.res = res; G.refusing = false;
+  renderDoor();
+}
+function doorNext() {
+  G.n++;
+  if (G.strikes >= 3) return finish('door', G.score, G.misses, "Three strikes. The manager has sent you home to think about what you've done.");
+  if (G.n >= G.total) return finish('door', G.score, G.misses, `${G.stats.right} of ${G.total} called exactly right.`);
+  nextPunter();
+}
+
+/* ---------- 2. Spot the howler ---------- */
+
+function startHowl() {
+  G = { mode: 'howl', score: 0, set: shuffle(HOWLERS).slice(0, 3), i: 0, flags: new Set(), done: false, found: 0, total: 0, misses: [] };
+  renderHowl();
+}
+function renderHowl() {
+  const s = G.set[G.i];
+  const lines = s.lines.map(([text, why], k) => {
+    const on = G.flags.has(k);
+    if (!G.done) return `<button class="line" data-act="howl-flag" data-k="${k}" aria-pressed="${on}">${esc(text)}</button>`;
+    const cls = why ? (on ? 'found' : 'missed') : (on ? 'false' : '');
+    const note = why ? `<small><b>${on ? 'Spotted.' : 'Missed.'}</b> ${esc(why)}</small>` : on ? `<small><b>Nothing wrong with that one.</b> It's what you're meant to do.</small>` : '';
+    return `<div class="line ${cls}">${esc(text)}${note}</div>`;
+  }).join('');
+  app.innerHTML = `
+    ${hud('Spot the howler', [['Story', `${G.i + 1}/${G.set.length}`], ['Score', G.score]])}
+    <section class="card"><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p></section>
+    <div class="lines">${lines}</div>
+    ${G.done ? `<section class="card fb ${G.last.cls}"><h2>${G.last.head}</h2><p class="pts">${signed(G.last.pts)} points</p>
+        <div class="row"><button class="btn" data-act="howl-next">${G.i + 1 >= G.set.length ? 'End of shift' : 'Next story'}</button></div></section>`
+      : `<div class="row"><button class="btn" data-act="howl-submit">That's all of them</button></div>`}`;
+}
+function howlSubmit() {
+  const s = G.set[G.i];
+  let found = 0, falseFlags = 0, bad = 0;
+  s.lines.forEach(([text, why], k) => {
+    if (why) { bad++; if (G.flags.has(k)) found++; else G.misses.push(`<b>${esc(s.title)}:</b> ${esc(why)}`); }
+    else if (G.flags.has(k)) falseFlags++;
+  });
+  const perfect = found === bad && !falseFlags;
+  const pts = found * 100 - falseFlags * 50 + (perfect ? 100 : 0);
+  G.score += pts; G.found += found; G.total += bad; G.done = true;
+  G.last = { pts, cls: perfect ? 'good' : found >= bad / 2 ? 'half' : 'bad',
+    head: perfect ? 'Every one. Clean sweep.' : `${found} of ${bad} mistakes found${falseFlags ? `, and ${falseFlags} false alarm${falseFlags > 1 ? 's' : ''}` : ''}.` };
+  renderHowl();
+  window.scrollTo(0, 0);
+}
+function howlNext() {
+  G.i++; G.flags = new Set(); G.done = false;
+  if (G.i >= G.set.length) return finish('howl', G.score, G.misses, `${G.found} of ${G.total} mistakes spotted.`);
+  renderHowl(); window.scrollTo(0, 0);
+}
+
+/* ---------- 3. Night patrol ---------- */
+
+const COLS = 4, SHIFT_END = 30 * 60; // 06:00 the next morning, in minutes from midnight
+const clockStr = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const adjacent = (a, b) => Math.abs(a % COLS - b % COLS) + Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS)) === 1;
+
+function startPatrol() {
+  const ids = ROOMS.map((r, i) => i).filter(i => ROOMS[i].event);
+  G = { mode: 'patrol', score: 0, pos: 0, seen: new Set([0]), clock: 22 * 60, since: 0, due: false,
+    ev: new Set(shuffle(ids).slice(0, 7)), cur: null, ans: null, note: ROOMS[0].quiet, right: 0, calls: 0, missed: 0, misses: [],
+    log: ["22:00 Control: “Radio check. Check calls every hour, please. Don't make us send Brian.”"] };
+  renderPatrol();
+}
+function plog(msg) { G.log.unshift(`${clockStr(G.clock)} ${msg}`); G.log.length = Math.min(G.log.length, 4); }
+function advance(mins) {
+  G.clock += mins; G.since += mins;
+  if (G.since >= 90) { G.since = 0; G.due = false; G.missed++; G.score -= 60; plog("Control: “You missed your check call. We nearly sent Brian.” (−60)"); }
+  else if (G.since >= 60 && !G.due) { G.due = true; plog("Your check call is due."); }
+}
+function patrolMove(i) {
+  if (G.cur && !G.ans) return;
+  if (!adjacent(G.pos, i)) return;
+  advance(15);
+  G.pos = i; G.cur = null; G.ans = null; G.note = ROOMS[i].quiet;
+  if (!G.seen.has(i)) {
+    G.seen.add(i); G.score += 50;
+    if (G.ev.has(i)) G.cur = { opts: shuffle(ROOMS[i].event.opts) };
+  }
+  if (G.clock >= SHIFT_END) return patrolEnd("06:00. The day shift has arrived and found you still wandering about.");
+  if (i === 0 && G.seen.size === ROOMS.length) return patrolEnd();
+  renderPatrol();
+}
+function patrolAnswer(k) {
+  if (!G.cur || G.ans) return;
+  const [text, pts, fb] = G.cur.opts[k];
+  G.ans = { k, pts, fb }; G.score += pts;
+  if (pts > 0) G.right++; else G.misses.push(`<b>${ROOMS[G.pos].name}:</b> ${esc(G.cur.opts.find(o => o[1] > 0)[0])}`);
+  advance(15);
+  renderPatrol();
+}
+function patrolCall() {
+  if (G.due) { G.due = false; G.since = 0; G.calls++; G.score += 40; plog(pick(["Control: “Received. All quiet here too. Brian says hi.” (+40)", "Control: “Check call logged. Stay safe out there.” (+40)", "Control: “Roger. Kettle's on for when you're back.” (+40)"])); }
+  else plog(`Control: “You called ${G.since} minutes ago. Are you lonely?”`);
+  renderPatrol();
+}
+function patrolEnd(note) {
+  const all = G.seen.size === ROOMS.length;
+  let bonus = 0;
+  if (!note && all) { bonus = Math.max(0, (SHIFT_END - G.clock) / 15 * 10); G.score += bonus; }
+  finish('patrol', G.score, G.misses,
+    (note || (all ? `Full patrol done and back by ${clockStr(G.clock)}. Time bonus ${bonus}.` : "You signed off without checking the whole site.")) +
+    ` Areas checked: ${G.seen.size}/${ROOMS.length}. Incidents handled well: ${G.right}/${[...G.ev].filter(i => G.seen.has(i)).length}. Check calls made: ${G.calls}, missed: ${G.missed}.`);
+}
+function renderPatrol() {
+  const locked = G.cur && !G.ans;
+  const room = ROOMS[G.pos];
+  const map = ROOMS.map((r, i) => {
+    const here = i === G.pos, seen = G.seen.has(i), can = !locked && adjacent(G.pos, i);
+    return `<button class="room ${here ? 'here' : ''} ${seen ? 'seen' : ''} ${can ? 'can' : ''}" data-act="patrol-move" data-i="${i}" ${can ? '' : 'disabled'}>
+      ${seen || can ? r.name : '?'}<small>${here ? 'You are here' : seen ? 'Checked' : can ? 'Go' : ''}</small></button>`;
+  }).join('');
+  let panel;
+  if (G.cur) {
+    panel = `<section class="card ${G.ans ? 'fb ' + (G.ans.pts > 0 ? 'good' : 'bad') : ''}"><h2>${room.name}</h2><p class="q">${esc(room.event.text)}</p>
+      <div class="opts" style="grid-template-columns:1fr">${G.cur.opts.map((o, k) => `<button class="opt ${G.ans ? (o[1] > 0 ? 'right' : G.ans.k === k ? 'wrong' : '') : ''}" data-act="patrol-ans" data-k="${k}" ${G.ans ? 'disabled' : ''}>${esc(o[0])}</button>`).join('')}</div>
+      ${G.ans ? `<p>${esc(G.ans.fb)}</p><p class="pts">${signed(G.ans.pts)} points. Now pick the next area on the map.</p>` : ''}</section>`;
+  } else {
+    panel = `<section class="card"><h2>${room.name}</h2><p>${esc(G.note)}</p>
+      <p class="small">${G.seen.size === ROOMS.length ? 'Everything is checked. Head back to the gatehouse to finish.' : 'Tap a dashed area next to you to move. Each move takes 15 minutes. Check every area, then return to the gatehouse.'}</p></section>`;
+  }
+  app.innerHTML = `
+    ${hud('Night patrol', [['Time', clockStr(G.clock)], ['Checked', `${G.seen.size}/${ROOMS.length}`], ['Score', G.score]])}
+    <div class="map">${map}</div>
+    <div class="row">
+      <button class="btn ${G.due ? 'pulse' : 'ghost'}" data-act="patrol-call">${G.due ? 'Check call due. Call control' : 'Radio control'}</button>
+      ${G.pos === 0 && G.seen.size < ROOMS.length && G.seen.size > 1 ? `<button class="btn ghost" data-act="patrol-off">Sign off early</button>` : ''}
+    </div>
+    ${panel}
+    <section class="card"><h3>Radio log</h3><ul class="log">${G.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
+}
+
+/* ---------- 4. Quick fire ---------- */
+
+const Q_SECS = 15;
+function startQuiz() {
+  G = { mode: 'quiz', score: 0, qs: shuffle(QUIZ).slice(0, 10), i: 0, streak: 0, right: 0, misses: [] };
+  quizAsk();
+}
+function quizAsk() {
+  const [q, opts] = G.qs[G.i];
+  G.opts = shuffle(opts.map((t, k) => ({ t, ok: k === 0 })));
+  G.ans = null; G.left = Q_SECS;
+  renderQuiz();
+  stopTimer();
+  const t0 = Date.now();
+  timer = setInterval(() => {
+    G.left = Math.max(0, Q_SECS - (Date.now() - t0) / 1000);
+    const bar = document.getElementById('qbar');
+    if (bar) bar.style.width = (G.left / Q_SECS * 100) + '%';
+    if (G.left <= 0) quizAnswer(-1);
+  }, 100);
+}
+function quizAnswer(k) {
+  if (G.ans) return;
+  stopTimer();
+  const [q, opts, why] = G.qs[G.i];
+  const ok = k >= 0 && G.opts[k].ok;
+  let pts = 0;
+  if (ok) { G.streak++; G.right++; pts = 100 + Math.round(G.left) * 5 + (G.streak >= 3 ? 25 : 0); }
+  else { G.streak = 0; G.misses.push(`${esc(q)} <b>${esc(opts[0])}.</b> ${esc(why)}`); }
+  G.score += pts;
+  G.ans = { k, ok, pts, head: ok ? (G.streak >= 3 ? `Correct. ${G.streak} in a row.` : 'Correct.') : k < 0 ? 'Out of time.' : 'Not quite.' };
+  renderQuiz();
+}
+function renderQuiz() {
+  const [q, , why] = G.qs[G.i];
+  const a = G.ans;
+  app.innerHTML = `
+    ${hud('Quick fire', [['Question', `${G.i + 1}/${G.qs.length}`], ['Streak', G.streak], ['Score', G.score]])}
+    <div class="bar"><i id="qbar" style="width:${a ? 0 : 100}%"></i></div>
+    <p class="q">${esc(q)}</p>
+    <div class="opts">${G.opts.map((o, k) => `<button class="opt ${a ? (o.ok ? 'right' : a.k === k ? 'wrong' : '') : ''}" data-act="quiz-ans" data-k="${k}" ${a ? 'disabled' : ''}>${esc(o.t)}</button>`).join('')}</div>
+    ${a ? `<section class="card fb ${a.ok ? 'good' : 'bad'}"><h2>${a.head}</h2><p>${esc(why)}</p><p class="pts">${signed(a.pts)} points</p>
+      <div class="row"><button class="btn" data-act="quiz-next">${G.i + 1 >= G.qs.length ? 'End of shift' : 'Next question'}</button></div></section>` : ''}`;
+}
+function quizNext() {
+  G.i++;
+  if (G.i >= G.qs.length) return finish('quiz', G.score, G.misses, `${G.right} of ${G.qs.length} correct.`);
+  quizAsk();
+}
+
+/* ---------- 5. Radio check ---------- */
+
+function startRadio() {
+  G = { mode: 'radio', score: 0, left: 60, queue: shuffle(MESSAGES), sent: 0, letters: 0, wrong: 0, said: 'Control: “Send your message, over.”', misses: new Set() };
+  radioMessage();
+  stopTimer();
+  const end = Date.now() + 60000;
+  timer = setInterval(() => {
+    G.left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    const el = document.getElementById('hud-time');
+    if (el) { el.textContent = G.left; el.className = G.left <= 10 ? 'warn' : ''; }
+    if (G.left <= 0) finish('radio', G.score, [...G.misses], `${G.letters} letters sent, ${G.sent} whole message${G.sent === 1 ? '' : 's'}, ${G.wrong} fluffed.`);
+  }, 250);
+}
+function radioMessage() {
+  if (!G.queue.length) G.queue = shuffle(MESSAGES);
+  G.msg = G.queue.pop(); G.idx = -1;
+  radioStep();
+}
+function radioStep() {
+  do { G.idx++; } while (G.idx < G.msg.length && !PHONETIC[G.msg[G.idx]]);
+  if (G.idx >= G.msg.length) { G.sent++; G.score += 50; G.said = 'Control: “Message received, out.” (+50)'; return radioMessage(); }
+  const right = PHONETIC[G.msg[G.idx]];
+  const others = shuffle(Object.values(PHONETIC).filter(w => w !== right)).slice(0, 2).concat(shuffle(FAKE_PHONETIC).slice(0, 1));
+  G.opts = shuffle([right, ...others]);
+  renderRadio();
+}
+function radioAnswer(k) {
+  const letter = G.msg[G.idx], right = PHONETIC[letter];
+  if (G.opts[k] === right) { G.score += 20; G.letters++; G.said = `“${right}.”`; radioStep(); }
+  else { G.score -= 10; G.wrong++; G.misses.add(`<b>${letter}</b> is ${right}, not ${esc(G.opts[k])}.`); G.said = `Control: “Say again? ${esc(G.opts[k])}?” (−10)`; renderRadio(); }
+}
+function renderRadio() {
+  const msg = [...G.msg].map((c, i) => c === ' ' ? ' ' : `<span class="${i < G.idx ? 'done' : i === G.idx ? 'now' : 'todo'}">${c}</span>`).join('');
+  app.innerHTML = `
+    ${hud('Radio check', [['Time', G.left, G.left <= 10 ? 'warn' : ''], ['Score', G.score]])}
+    <p class="small">Spell the message to control, one letter at a time. Numbers are said as numbers, so skip them.</p>
+    <div class="msg" aria-label="Message to send">${msg}</div>
+    <p class="said">${G.said}</p>
+    <div class="opts">${G.opts.map((o, k) => `<button class="opt" data-act="radio-ans" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
+}
+
+/* ---------- Wiring ---------- */
+
+const ACTIONS = {
+  play: d => { const m = MODES.find(x => x.id === d.id); window.scrollTo(0, 0); m.start(); },
+  quit: () => { menu(); window.scrollTo(0, 0); },
+  'door-admit': () => doorDecide(true),
+  'door-ask': () => { G.refusing = true; renderDoor(); },
+  'door-back': () => { G.refusing = false; renderDoor(); },
+  'door-refuse': d => doorDecide(false, d.r),
+  'door-next': doorNext,
+  'howl-flag': d => { const k = +d.k; G.flags.has(k) ? G.flags.delete(k) : G.flags.add(k); renderHowl(); },
+  'howl-submit': howlSubmit,
+  'howl-next': howlNext,
+  'patrol-move': d => patrolMove(+d.i),
+  'patrol-ans': d => patrolAnswer(+d.k),
+  'patrol-call': patrolCall,
+  'patrol-off': () => patrolEnd(),
+  'quiz-ans': d => quizAnswer(+d.k),
+  'quiz-next': quizNext,
+  'radio-ans': d => radioAnswer(+d.k)
+};
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = ACTIONS[b.dataset.act];
+  if (fn) fn(b.dataset);
+});
+app.addEventListener('input', e => {
+  if (e.target.id === 'callsign') { save.name = e.target.value.trim(); persist(); }
+});
+
+menu();
+
+/* Offline support when installed to the home screen. Fails quietly where service workers aren't allowed. */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}

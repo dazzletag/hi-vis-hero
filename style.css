@@ -143,7 +143,7 @@ dd { margin: 0; font-weight: 500; }
 
 /* Patrol */
 .map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #0a1122; padding: 10px; border-radius: 12px; border: 2px solid var(--line); }
-.room { aspect-ratio: 4 / 3; min-height: 70px; border-radius: 8px; border: 2px solid #1a2542; background: #0d1528; color: #4d5c82; font: 700 17px/1.1 var(--display); text-transform: uppercase; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.room { height: 92px; border-radius: 8px; border: 2px solid #1a2542; background: #0d1528; color: #4d5c82; font: 700 17px/1.1 var(--display); text-transform: uppercase; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
 .room.seen { background: var(--panel); color: var(--silver); border-color: var(--line); }
 .room.can { border-color: var(--hivis); border-style: dashed; color: var(--ink); }
 .room.here { background: radial-gradient(circle at 50% 45%, #fff3a0 0, var(--hivis) 35%, #a88f00 100%); color: #10131c; border-color: #fff; }
@@ -164,6 +164,6 @@ dd { margin: 0; font-weight: 500; }
 @media (max-width: 560px) {
   .door, .opts { grid-template-columns: 1fr; } .guest { columns: 2; }
   .rota button { grid-template-columns: 70px 1fr; } .rota .best { grid-column: 2; text-align: left; } .rota .best b { display: inline; margin-left: 6px; }
-  .rota .time { font-size: 28px; } .room { font-size: 13px; min-height: 58px; }
+  .rota .time { font-size: 28px; } .room { font-size: 13px; height: 70px; }
 }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }

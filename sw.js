@@ -1,6 +1,6 @@
 /* Hi-Vis Hero service worker: keeps the game playable offline once installed.
    Bump CACHE whenever you change any file, so installed copies pick up the update. */
-const CACHE = 'hi-vis-hero-v12';
+const CACHE = 'hi-vis-hero-v13';
 const FILES = ['./', 'index.html', 'style.css', 'data.js', 'game.js', 'patrol.js', 'lake.js', 'zoomies.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

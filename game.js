@@ -275,6 +275,9 @@ const SHADOW = '<svg viewBox="0 0 60 150" aria-hidden="true"><circle cx="30" cy=
 
 /* Club music, synthesised with Web Audio and played through a low-pass filter so it sounds like it's coming
    through the door. Music.open() sweeps the filter up for a moment when the door swings open. */
+/* On an iPhone, sound made in the page is silenced by the ring/silent switch unless the page says it is for playback. */
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older browsers */ }
+
 const Music = (() => {
   const CLOSED = 320, STEP = 60 / 124 / 4;
   const BARS = [[43, [67, 70, 74]], [43, [67, 70, 74]], [46, [70, 74, 77]], [41, [65, 69, 72]]];

@@ -114,7 +114,10 @@ const Zoomies = (() => {
     if (Z.air) Z.buffer = .14; else jump();
   }
   function jump() { Z.vy = JUMP; Z.air = true; Z.buffer = 0; Tune.sfx('jump'); puff(Z.x - 10, 2, 4, '#e8dcc0'); }
-  function release() { held = false; if (Z && Z.air && Z.vy > CUT) Z.vy = CUT; }
+  function release() {
+    held = false; if (Z && Z.air && Z.vy > CUT) Z.vy = CUT;
+    if (Z && Z.phase === 'run') Tune.start();   // phones only let sound start when a finger lifts, not when it lands, so the tune is (re)started here too
+  }
   function stumble(o) {
     o.hit = true;
     Z.lives--; Z.hurt = 1.5; Z.tumble = .6; Z.combo = 0; Z.speed = Math.max(SPEED0 * .85, Z.speed * .75);

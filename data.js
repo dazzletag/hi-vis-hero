@@ -107,64 +107,152 @@ const HOWLERS = [
   ]}
 ];
 
-/* Night patrol: a 4 x 3 factory floor plan, rooms listed row by row. opts are [answer, points, feedback] */
-const ROOMS = [
-  { name: "Gatehouse", quiet: "Kettle, logbook, a biscuit tin with one custard cream left. Home." },
-  { name: "Car park", quiet: "Empty, apart from a fox who looks like he works here.",
-    event: { text: "A van sits in the far corner with its engine running and its lights off. No delivery is booked until 07:00.", opts: [
-      ["Keep your distance, note the registration and description, and report it to control.", 150, "Observe and report. You're the eyes and ears, and you kept yourself safe."],
-      ["Knock on the window and demand to see a delivery note.", -50, "Alone, at night, with an unknown vehicle. Lone working means not walking into the unknown."],
-      ["Let the tyres down so it can't get away.", -50, "That's criminal damage, and now the offence on site is yours."] ] } },
-  { name: "Loading bay", quiet: "Roller shutters down, padlocks on. A pigeon watches you from a girder.",
-    event: { text: "A fire exit is wedged open with a pallet. There's a cold draught and one confused pigeon.", opts: [
-      ["Check the area is clear, remove the pallet, secure the door, log it and tell control.", 150, "An insecure door could mean an intruder. Check, secure, record, report."],
-      ["Leave it. Someone probably wants the fresh air.", -50, "An open fire exit is an open invitation, and a wedged fire door fails at its one job."],
-      ["Padlock and chain the fire exit so it stays shut.", -50, "Never chain a fire exit. It has to open from the inside in an emergency."] ] } },
-  { name: "Chemical store", quiet: "Every drum upright, every label facing out. Somebody here is very tidy.",
-    event: { text: "A drum has leaked. A puddle is creeping across the floor past a corrosive warning label.", opts: [
-      ["Keep clear, cordon the area off, report it to control and follow the site's spill procedure.", 150, "Unknown substance: stay away from it, keep others away, and call it in."],
-      ["Mop it up with the blue roll from your pocket.", -50, "Unknown chemical, bare hands. The COSHH assessment would like a word."],
-      ["Give it a sniff to work out what it is.", -50, "Your nose is not test equipment. Some of these fumes will drop you."] ] } },
-  { name: "Offices", quiet: "Dark monitors and a motivational poster about teamwork. Nobody about.",
-    event: { text: "A light is on. A man in a suit is going through a filing cabinet. He says he's the new regional manager and has forgotten his pass.", opts: [
-      ["Stay polite, ask for ID, and verify him with control before he touches anything else.", 150, "Challenge politely and check. If he's real, he'll be glad you asked."],
-      ["He's wearing a suit. Apologise and leave him to it.", -50, "A suit is not an access pass. Con artists rely on looking like they belong."],
-      ["Rugby tackle him into the photocopier.", -50, "Reasonable, necessary and proportionate. He's holding a folder, not a crowbar."] ] } },
-  { name: "Canteen", quiet: "The vending machine hums. It has been out of crisps since March.",
-    event: { text: "The toaster is on fire. Properly on fire. It is still plugged in.", opts: [
-      ["Raise the alarm. If it's small, you're trained and your exit is behind you, use the CO2 extinguisher.", 150, "Alarm first. CO2, with the black label, is safe on live electrical equipment."],
-      ["Throw the washing-up bowl of water over it.", -50, "Water on live electrics. A shocking decision."],
-      ["Carry the burning toaster outside at arm's length.", -50, "Now the fire is moving through the building, attached to you."] ] } },
-  { name: "Warehouse", quiet: "Racking to the roof. Your footsteps echo. You do not look up.",
-    event: { text: "A night-shift worker is lying at the foot of a ladder, not moving.", opts: [
-      ["Check for danger, check for a response, call 999, give first aid, and don't move them unless they're in danger.", 150, "Danger, response, help. After a fall, assume a spinal injury and keep them still."],
-      ["Drag them to the canteen, where it's warmer.", -50, "A fall can mean a spinal injury. Moving them could make it permanent."],
-      ["Carry on. They're probably having a nap.", -50, "Nobody naps at the foot of a ladder. Check on them."] ] } },
-  { name: "Boiler room", quiet: "Warm, loud and smells of dust. The gauges all point at the green bits.",
-    event: { text: "There's a strong smell of gas. It's dark, and the light switch is right by your hand.", opts: [
-      ["Touch nothing electrical, get out, raise the alarm from a safe place and call the gas emergency line.", 150, "A switch can spark. Get out and call 0800 111 999 from somewhere safe."],
-      ["Flick the light on to find the leak.", -50, "One spark from that switch could light the lot."],
-      ["Use your lighter to see better.", -100, "The good news: you found the leak. The bad news is everything else."] ] } },
-  { name: "Server room", quiet: "Cold, with a thousand tiny green lights. None of them are your problem.",
-    event: { text: "The air conditioning is dripping steadily onto a live power strip.", opts: [
-      ["Keep clear of the water, cordon it off and report it to control for the on-call engineer.", 150, "Water and electricity is a hazard to report and keep people away from."],
-      ["Unplug everything yourself, standing in the puddle.", -50, "Wet floor, live electrics, and you in the middle completing the circuit."],
-      ["Mop around the power strip with a tea towel.", -50, "Damp cloth next to live sockets. Report it and stay out of it."] ] } },
-  { name: "Production line", quiet: "Silent machines under dust sheets. They look like they're waiting for something.",
-    event: { text: "A machine is running by itself with its safety guard removed. The shift ended hours ago.", opts: [
-      ["Don't touch it. Keep people away and report it to control so the on-call engineer can make it safe.", 150, "You're not trained on it. Report the hazard and keep people clear."],
-      ["Reach in and feel for the off switch.", -50, "Count your fingers. Now imagine fewer."],
-      ["Jam it with a broom handle.", -50, "The machine now fires broom handles."] ] } },
-  { name: "Packing", quiet: "Flat-packed boxes as far as the torch reaches. A radio someone left on plays quiet jazz.",
-    event: { text: "On a bench: a wallet with £200 in notes and a staff ID card.", opts: [
-      ["Record it, tell control, and book it into found property, with the cash counted and witnessed if you can.", 150, "Found property is recorded straight away, in detail, so nobody can doubt you later."],
-      ["Put it in your pocket to hand in later, if you remember.", -50, "You meant well, but now it looks like theft. Record it at the time."],
-      ["Take a tenner as a finder's fee.", -100, "That's theft. Your SIA licence is now a souvenir."] ] } },
-  { name: "Yard", quiet: "Skips, pallets and a security light with a mind of its own.",
-    event: { text: "Two figures are climbing the perimeter fence with bolt cutters and a large bag.", opts: [
-      ["Stay back, keep watching from a safe spot, tell control and get the police called on 999.", 150, "A crime in progress is a 999 call. Be a good witness, not a casualty."],
-      ["Sprint over on your own shouting \"Oi!\"", -50, "Two of them, one of you, and they've brought tools. Don't confront alone."],
-      ["Throw your torch at them.", -50, "Now you're in the dark, and they have your torch."] ] } }
+/* Night patrol. The site is built fresh every game (see patrol.js); this is what can be in it.
+   SITES: the kinds of building. areas are [name, what you find there on a quiet night], given to rooms and dead ends.
+   INCIDENTS: what you can run into. sites limits one to some kinds of building (leave it out for all of them).
+   kind and look choose the drawing (see SPRITES in patrol.js). glow means it shows up in the dark.
+   opts are [answer, points, feedback], with exactly one answer worth positive points. */
+const SITES = [
+  { id: 'office', name: "Clegg & Entwistle Insurance", start: "Reception", corridor: "Corridor", areas: [
+    ["Open-plan office", "Dark monitors and a motivational poster about teamwork. Nobody about."],
+    ["Boardroom", "A long table, twelve chairs and a whiteboard that still says 'synergy'."],
+    ["Kitchenette", "Someone has labelled their milk. Someone else has drunk it anyway."],
+    ["Server room", "Cold, with a thousand tiny green lights. None of them are your problem."],
+    ["Print room", "The printer wants magenta. The printer always wants magenta."],
+    ["Post room", "Pigeonholes, parcels and a franking machine. All quiet."],
+    ["Stationery cupboard", "More lever arch files than any civilisation could need."],
+    ["Lift lobby", "The lift pings to itself now and then. You take the stairs."] ] },
+  { id: 'factory', name: "Sidebottom's Biscuit Works", start: "Gatehouse", corridor: "Walkway", areas: [
+    ["Production line", "Silent machines under dust sheets. They look like they're waiting for something."],
+    ["Packing", "Flat-packed boxes as far as the torch reaches. A radio someone left on plays quiet jazz."],
+    ["Canteen", "The vending machine hums. It has been out of crisps since March."],
+    ["Boiler room", "Warm, loud and smells of dust. The gauges all point at the green bits."],
+    ["Chemical store", "Every drum upright, every label facing out. Somebody here is very tidy."],
+    ["Tool store", "Every spanner hangs in its painted outline. One outline is empty. It has always been empty."],
+    ["Quality control", "A tray of rejected biscuits. You are a professional. You walk on."],
+    ["Maintenance bay", "A half-mended conveyor and a mug that says World's Okayest Fitter."] ] },
+  { id: 'industrial', name: "Unit 9, Ramsbottom Trade Park", start: "Security lodge", corridor: "Aisle", areas: [
+    ["Goods in", "Roller shutters down, padlocks on. A pigeon watches you from a girder."],
+    ["Racking aisle", "Racking to the roof. Your footsteps echo. You do not look up."],
+    ["Loading bay", "Dock levellers up, trailers gone. Cold enough to see your breath."],
+    ["Returns cage", "A mountain of things people changed their minds about."],
+    ["Battery charging bay", "Forklifts on charge in a neat row, humming like fridges."],
+    ["Transport office", "Tachograph charts, a calendar from a tyre firm and a very dead spider plant."],
+    ["Mezzanine", "You can see the whole floor from up here. Nothing moves. Good."],
+    ["Cold store", "Minus eighteen behind that door. You check the seal and stay on this side of it."] ] }
+];
+
+const INCIDENTS = [
+  { name: "Van at the shutter", sites: ['factory', 'industrial'], kind: 'van',
+    text: "The roller shutter is half up. Just outside it, a van sits with its engine running and its lights off. No delivery is booked until 07:00.", opts: [
+    ["Keep your distance, note the registration and description, and report it to control.", 150, "Observe and report. You're the eyes and ears, and you kept yourself safe."],
+    ["Knock on the window and demand to see a delivery note.", -50, "Alone, at night, with an unknown vehicle. Lone working means not walking into the unknown."],
+    ["Let the tyres down so it can't get away.", -50, "That's criminal damage, and now the offence on site is yours."] ] },
+  { name: "Wedged fire exit", sites: ['factory', 'industrial'], kind: 'bag', look: 'pallet',
+    text: "A fire exit is wedged open with a pallet. There's a cold draught and one confused pigeon.", opts: [
+    ["Check the area is clear, remove the pallet, secure the door, log it and tell control.", 150, "An insecure door could mean an intruder. Check, secure, record, report."],
+    ["Leave it. Someone probably wants the fresh air.", -50, "An open fire exit is an open invitation, and a wedged fire door fails at its one job."],
+    ["Padlock and chain the fire exit so it stays shut.", -50, "Never chain a fire exit. It has to open from the inside in an emergency."] ] },
+  { name: "Leaking drum", sites: ['factory', 'industrial'], kind: 'spill', look: 'drum',
+    text: "A drum has tipped over and leaked. A puddle is creeping across the floor past a corrosive warning label.", opts: [
+    ["Keep clear, cordon the area off, report it to control and follow the site's spill procedure.", 150, "Unknown substance: stay away from it, keep others away, and call it in."],
+    ["Mop it up with the blue roll from your pocket.", -50, "Unknown chemical, bare hands. The COSHH assessment would like a word."],
+    ["Give it a sniff to work out what it is.", -50, "Your nose is not test equipment. Some of these fumes will drop you."] ] },
+  { name: "The man in the suit", sites: ['office', 'factory'], kind: 'person',
+    text: "A man in a suit is going through a folder of papers. He says he's the new regional manager and has forgotten his pass.", opts: [
+    ["Stay polite, ask for ID, and verify him with control before he touches anything else.", 150, "Challenge politely and check. If he's real, he'll be glad you asked."],
+    ["He's wearing a suit. Apologise and leave him to it.", -50, "A suit is not an access pass. Con artists rely on looking like they belong."],
+    ["Rugby tackle him into the photocopier.", -50, "Reasonable, necessary and proportionate. He's holding a folder, not a crowbar."] ] },
+  { name: "Toaster fire", kind: 'fire', glow: true,
+    text: "A toaster is on fire. Properly on fire. It is still plugged in.", opts: [
+    ["Raise the alarm. If it's small, you're trained and your exit is behind you, use the CO2 extinguisher.", 150, "Alarm first. CO2, with the black label, is safe on live electrical equipment."],
+    ["Throw a washing-up bowl of water over it.", -50, "Water on live electrics. A shocking decision."],
+    ["Carry the burning toaster outside at arm's length.", -50, "Now the fire is moving through the building, attached to you."] ] },
+  { name: "Casualty at the ladder", kind: 'casualty', look: 'ladder',
+    text: "A contractor is lying at the foot of a ladder, not moving.", opts: [
+    ["Check for danger, check for a response, call 999, give first aid, and don't move them unless they're in danger.", 150, "Danger, response, help. After a fall, assume a spinal injury and keep them still."],
+    ["Drag them to the canteen, where it's warmer.", -50, "A fall can mean a spinal injury. Moving them could make it permanent."],
+    ["Carry on. They're probably having a nap.", -50, "Nobody naps at the foot of a ladder. Check on them."] ] },
+  { name: "Smell of gas", kind: 'gas',
+    text: "There's a strong smell of gas. It's dark ahead, and there's a light switch right by your hand.", opts: [
+    ["Touch nothing electrical, get out, raise the alarm from a safe place and call the gas emergency line.", 150, "A switch can spark. Get out and call 0800 111 999 from somewhere safe."],
+    ["Flick the light on to find the leak.", -50, "One spark from that switch could light the lot."],
+    ["Use your lighter to see better.", -100, "The good news: you found the leak. The bad news is everything else."] ] },
+  { name: "Dripping air conditioning", sites: ['office'], kind: 'panel', look: 'drip', glow: true,
+    text: "The air conditioning is dripping steadily onto a live power strip. It's starting to crackle.", opts: [
+    ["Keep clear of the water, cordon it off and report it to control for the on-call engineer.", 150, "Water and electricity is a hazard to report and keep people away from."],
+    ["Unplug everything yourself, standing in the puddle.", -50, "Wet floor, live electrics, and you in the middle completing the circuit."],
+    ["Mop around the power strip with a tea towel.", -50, "Damp cloth next to live sockets. Report it and stay out of it."] ] },
+  { name: "Machine left running", sites: ['factory'], kind: 'machine',
+    text: "A machine is running by itself with its safety guard removed. The shift ended hours ago.", opts: [
+    ["Don't touch it. Keep people away and report it to control so the on-call engineer can make it safe.", 150, "You're not trained on it. Report the hazard and keep people clear."],
+    ["Reach in and feel for the off switch.", -50, "Count your fingers. Now imagine fewer."],
+    ["Jam it with a broom handle.", -50, "The machine now fires broom handles."] ] },
+  { name: "Lost wallet", kind: 'bag', look: 'wallet',
+    text: "Left on a bench: a wallet with £200 in notes and a staff ID card.", opts: [
+    ["Record it, tell control, and book it into found property, with the cash counted and witnessed if you can.", 150, "Found property is recorded straight away, in detail, so nobody can doubt you later."],
+    ["Put it in your pocket to hand in later, if you remember.", -50, "You meant well, but now it looks like theft. Record it at the time."],
+    ["Take a tenner as a finder's fee.", -100, "That's theft. Your SIA licence is now a souvenir."] ] },
+  { name: "Figures on the CCTV", kind: 'cctv', glow: true,
+    text: "A CCTV monitor shows two figures climbing the perimeter fence with bolt cutters and a large bag.", opts: [
+    ["Stay inside, keep watching the screen, tell control and get the police called on 999.", 150, "A crime in progress is a 999 call. Be a good witness, not a casualty."],
+    ["Sprint out there on your own shouting \"Oi!\"", -50, "Two of them, one of you, and they've brought tools. Don't confront alone."],
+    ["Go out and throw your torch at them.", -50, "Now you're in the dark, and they have your torch."] ] },
+  { name: "Rucksack with no owner", kind: 'bag',
+    text: "A rucksack has been pushed out of sight behind a vending machine. Nobody is about, and it wasn't there on your last round.", opts: [
+    ["Don't touch it. Clear the area and get at least 15 metres away before you radio control.", 150, "Hidden, Obviously suspicious, not Typical. Then the 4 Cs: Confirm, Clear, Communicate, Control."],
+    ["Unzip it and look for a name.", -50, "Never touch or move a suspect item. Opening it counts."],
+    ["Radio it in while you stand over it.", -50, "No radios or phones within 15 metres of a suspect item."] ] },
+  { name: "Contractor in the ceiling", sites: ['office', 'factory'], kind: 'person', look: 'contractor',
+    text: "A man in overalls is up a stepladder lifting out a ceiling tile. He says he's fixing the Wi-Fi. Nothing is booked in the contractor log tonight.", opts: [
+    ["Ask for his ID and permit to work, and check him with control before he carries on.", 150, "No booking, no permit, no carrying on. A genuine contractor expects to be checked."],
+    ["Hold the ladder for him. Teamwork.", -50, "You are now helping an unverified man into the ceiling."],
+    ["Kick the ladder away and ask questions afterwards.", -100, "That's an assault and a fall from height. Reasonable, necessary and proportionate, remember."] ] },
+  { name: "Blocked fire route", kind: 'bag', look: 'boxes',
+    text: "Someone has stacked delivery boxes right across the route to the fire exit.", opts: [
+    ["Move them if it's safe to, log it, and report it so it doesn't happen again.", 150, "Escape routes stay clear at all times. Fix what you safely can and report the rest."],
+    ["Leave them. The day shift made the mess.", -50, "If the alarm goes at 03:00, the day shift isn't the one climbing over them."],
+    ["Write 'mind the boxes' on the fire action notice.", -50, "The notice is now wrong and the exit is still blocked."] ] },
+  { name: "Fire panel fault", kind: 'panel', glow: true,
+    text: "The fire alarm panel is beeping and showing a fault on zone 4.", opts: [
+    ["Note the zone and the time, check that area for signs of fire, and report it to control as your assignment instructions say.", 150, "A fault can mean part of the building has no detection. Check, record, report."],
+    ["Press silence and say nothing. Lovely and quiet.", -50, "The beeping was the system telling you it can't protect that zone."],
+    ["Switch the panel off at the wall.", -100, "You have just turned off the fire alarm for the whole building."] ] },
+  { name: "Water through the ceiling", sites: ['factory', 'industrial'], kind: 'spill', look: 'drip',
+    text: "Water is pouring through the roof and spreading across the floor towards a row of sockets.", opts: [
+    ["Keep out of the water, cordon the area off and report it to control for the on-call maintenance.", 150, "Water near electrics: keep people away and get the right person out."],
+    ["Catch it in your flask.", -50, "Your tea is ruined and the floor is still flooding."],
+    ["Paddle through and switch the sockets off yourself.", -50, "Standing water and live sockets. You'd be the shortest route to earth."] ] },
+  { name: "Cleaner with chest pain", kind: 'casualty', look: 'sitting',
+    text: "A cleaner is sitting against the wall, grey-faced and sweating, one hand pressed to their chest.", opts: [
+    ["Call 999, tell control, keep them sitting still and comfortable, and stay with them.", 150, "Chest pain is a 999 call. Sit them down, reassure them, and know where the defibrillator is."],
+    ["Fetch them a glass of water and carry on with your patrol.", -50, "A suspected heart attack needs an ambulance, and it needs you to stay."],
+    ["Walk them to the front desk for a sit down.", -50, "Don't make them walk. Any effort puts more strain on the heart."] ] },
+  { name: "Muddy footprints", kind: 'spill', look: 'prints',
+    text: "An outside door that should be locked swings open when you try it. Muddy footprints lead inside, and they aren't yours.", opts: [
+    ["Don't follow them alone. Pull back somewhere safe, tell control and get the police called.", 150, "A possible intruder on site is a police matter. Observe and report from a safe place."],
+    ["Follow the footprints with your torch off, for stealth.", -50, "Alone, in the dark, behind someone who broke in. Lone working means not doing this."],
+    ["Lock the door and say nothing. Less paperwork.", -50, "You may have just locked an intruder in with you, and nobody knows."] ] },
+  { name: "Somebody asleep", sites: ['office', 'industrial'], kind: 'casualty', look: 'sleeping',
+    text: "A man you don't recognise is asleep in a sleeping bag in the corner. He isn't staff.", opts: [
+    ["Keep your distance, tell control, wake him by voice, check he's all right and ask him to leave.", 150, "He's a trespasser, and he may also be vulnerable. Calm and polite, with control knowing where you are."],
+    ["Drag him out by the sleeping bag.", -100, "Force is a last resort, and only what's reasonable. He was asleep."],
+    ["Lock him in and go for a brew.", -50, "You have no power to detain someone for trespassing, and now he's locked in a building at night."] ] },
+  { name: "Stuck lift", sites: ['office'], kind: 'panel', look: 'lift', glow: true,
+    text: "The lift alarm is ringing. A voice behind the doors says they've been stuck between floors for twenty minutes.", opts: [
+    ["Talk to them, keep them calm, and call out the lift engineer as the site instructions say. 999 if anyone is unwell.", 150, "Reassure, call the right people, and stay in contact. Lift release is for trained people only."],
+    ["Prise the doors open with a fire extinguisher.", -50, "An open lift shaft is a fall hazard, and now there's one where a door used to be."],
+    ["Tell them to climb out through the hatch.", -100, "Nobody goes into a lift shaft. That's how one stuck person becomes a fatality."] ] },
+  { name: "Abandoned forklift", sites: ['factory', 'industrial'], kind: 'machine', look: 'forklift',
+    text: "A forklift has been left in the middle of the aisle with its forks raised and the key still in it.", opts: [
+    ["Leave it where it is, keep clear of the forks, report it to control and log it.", 150, "You're not trained or authorised to move it. Report the hazard and record it."],
+    ["Drive it back to its bay. How hard can it be?", -100, "No training, no authorisation, and several tonnes of forklift. Ask the racking how hard it can be."],
+    ["Duck under the forks to grab the key.", -50, "Never walk under raised forks. Hydraulics fail without warning."] ] },
+  { name: "Papers left out", sites: ['office'], kind: 'bag', look: 'papers',
+    text: "A door is open that should be locked, and confidential papers are spread across the table. Salaries, by the look of it.", opts: [
+    ["Don't read them. Secure the room, note it in the log and report it.", 150, "Confidentiality is part of the job. Secure, record, report."],
+    ["Have a good read. Knowledge is power.", -50, "A breach of confidentiality is a quick way to lose the contract."],
+    ["Photograph them for the group chat.", -100, "That's a data protection breach with your name on it."] ] }
 ];
 
 /* The door */

@@ -25,8 +25,8 @@ const MODES = [
   { id: 'howl', time: '23:30', post: 'Back office', title: 'Spot the howler', par: 1200, start: startHowl,
     blurb: "Read how a colleague handled it. Tap every mistake. Leave the good bits alone.",
     verdicts: ["You'd have signed that report off, wouldn't you.", "Sharp eyes. A few slipped past.", "Trainer material. Insufferable, but correct."] },
-  { id: 'patrol', time: '02:00', post: 'Factory', title: 'Night patrol', par: 1500, start: startPatrol,
-    blurb: "Walk the site, deal with what you find, and don't forget your check calls.",
+  { id: 'patrol', time: '02:00', post: 'On site', title: 'Night patrol', par: 1500, start: () => Patrol.start(),
+    blurb: "A different site every night, by torchlight. Find the keys, tag the patrol points, deal with what you meet.",
     verdicts: ["Control are sending Brian to find you.", "Site secure, more or less.", "Textbook patrol. The fox salutes you."] },
   { id: 'quiz', time: '04:00', post: 'Gatehouse', title: 'Quick fire', par: 1300, start: startQuiz,
     blurb: "Ten questions against the clock. Faster answers and streaks score more.",
@@ -550,86 +550,7 @@ function howlNext() {
   renderHowl(); window.scrollTo(0, 0);
 }
 
-/* ---------- 3. Night patrol ---------- */
-
-const COLS = 4, SHIFT_END = 30 * 60; // 06:00 the next morning, in minutes from midnight
-const clockStr = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-const adjacent = (a, b) => Math.abs(a % COLS - b % COLS) + Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS)) === 1;
-
-function startPatrol() {
-  const ids = ROOMS.map((r, i) => i).filter(i => ROOMS[i].event);
-  G = { mode: 'patrol', score: 0, pos: 0, seen: new Set([0]), clock: 22 * 60, since: 0, due: false,
-    ev: new Set(shuffle(ids).slice(0, 7)), cur: null, ans: null, note: ROOMS[0].quiet, right: 0, calls: 0, missed: 0, misses: [],
-    log: ["22:00 Control: “Radio check. Check calls every hour, please. Don't make us send Brian.”"] };
-  renderPatrol();
-}
-function plog(msg) { G.log.unshift(`${clockStr(G.clock)} ${msg}`); G.log.length = Math.min(G.log.length, 4); }
-function advance(mins) {
-  G.clock += mins; G.since += mins;
-  if (G.since >= 90) { G.since = 0; G.due = false; G.missed++; G.score -= 60; plog("Control: “You missed your check call. We nearly sent Brian.” (−60)"); }
-  else if (G.since >= 60 && !G.due) { G.due = true; plog("Your check call is due."); }
-}
-function patrolMove(i) {
-  if (G.cur && !G.ans) return;
-  if (!adjacent(G.pos, i)) return;
-  advance(15);
-  G.pos = i; G.cur = null; G.ans = null; G.note = ROOMS[i].quiet;
-  if (!G.seen.has(i)) {
-    G.seen.add(i); G.score += 50;
-    if (G.ev.has(i)) G.cur = { opts: shuffle(ROOMS[i].event.opts) };
-  }
-  if (G.clock >= SHIFT_END) return patrolEnd("06:00. The day shift has arrived and found you still wandering about.");
-  if (i === 0 && G.seen.size === ROOMS.length) return patrolEnd();
-  renderPatrol();
-}
-function patrolAnswer(k) {
-  if (!G.cur || G.ans) return;
-  const [text, pts, fb] = G.cur.opts[k];
-  G.ans = { k, pts, fb }; G.score += pts;
-  if (pts > 0) G.right++; else G.misses.push(`<b>${ROOMS[G.pos].name}:</b> ${esc(G.cur.opts.find(o => o[1] > 0)[0])}`);
-  advance(15);
-  renderPatrol();
-}
-function patrolCall() {
-  if (G.due) { G.due = false; G.since = 0; G.calls++; G.score += 40; plog(pick(["Control: “Received. All quiet here too. Brian says hi.” (+40)", "Control: “Check call logged. Stay safe out there.” (+40)", "Control: “Roger. Kettle's on for when you're back.” (+40)"])); }
-  else plog(`Control: “You called ${G.since} minutes ago. Are you lonely?”`);
-  renderPatrol();
-}
-function patrolEnd(note) {
-  const all = G.seen.size === ROOMS.length;
-  let bonus = 0;
-  if (!note && all) { bonus = Math.max(0, (SHIFT_END - G.clock) / 15 * 10); G.score += bonus; }
-  finish('patrol', G.score, G.misses,
-    (note || (all ? `Full patrol done and back by ${clockStr(G.clock)}. Time bonus ${bonus}.` : "You signed off without checking the whole site.")) +
-    ` Areas checked: ${G.seen.size}/${ROOMS.length}. Incidents handled well: ${G.right}/${[...G.ev].filter(i => G.seen.has(i)).length}. Check calls made: ${G.calls}, missed: ${G.missed}.`);
-}
-function renderPatrol() {
-  const locked = G.cur && !G.ans;
-  const room = ROOMS[G.pos];
-  const map = ROOMS.map((r, i) => {
-    const here = i === G.pos, seen = G.seen.has(i), can = !locked && adjacent(G.pos, i);
-    return `<button class="room ${here ? 'here' : ''} ${seen ? 'seen' : ''} ${can ? 'can' : ''}" data-act="patrol-move" data-i="${i}" ${can ? '' : 'disabled'}>
-      ${seen || can ? r.name : '?'}<small>${here ? 'You are here' : seen ? 'Checked' : can ? 'Go' : ''}</small></button>`;
-  }).join('');
-  let panel;
-  if (G.cur) {
-    panel = `<section class="card ${G.ans ? 'fb ' + (G.ans.pts > 0 ? 'good' : 'bad') : ''}"><h2>${room.name}</h2><p class="q">${esc(room.event.text)}</p>
-      <div class="opts" style="grid-template-columns:1fr">${G.cur.opts.map((o, k) => `<button class="opt ${G.ans ? (o[1] > 0 ? 'right' : G.ans.k === k ? 'wrong' : '') : ''}" data-act="patrol-ans" data-k="${k}" ${G.ans ? 'disabled' : ''}>${esc(o[0])}</button>`).join('')}</div>
-      ${G.ans ? `<p>${esc(G.ans.fb)}</p><p class="pts">${signed(G.ans.pts)} points. Now pick the next area on the map.</p>` : ''}</section>`;
-  } else {
-    panel = `<section class="card"><h2>${room.name}</h2><p>${esc(G.note)}</p>
-      <p class="small">${G.seen.size === ROOMS.length ? 'Everything is checked. Head back to the gatehouse to finish.' : 'Tap a dashed area next to you to move. Each move takes 15 minutes. Check every area, then return to the gatehouse.'}</p></section>`;
-  }
-  app.innerHTML = `
-    ${hud('Night patrol', [['Time', clockStr(G.clock)], ['Checked', `${G.seen.size}/${ROOMS.length}`], ['Score', G.score]])}
-    <div class="map">${map}</div>
-    <div class="row">
-      <button class="btn ${G.due ? 'pulse' : 'ghost'}" data-act="patrol-call">${G.due ? 'Check call due. Call control' : 'Radio control'}</button>
-      ${G.pos === 0 && G.seen.size < ROOMS.length && G.seen.size > 1 ? `<button class="btn ghost" data-act="patrol-off">Sign off early</button>` : ''}
-    </div>
-    ${panel}
-    <section class="card"><h3>Radio log</h3><ul class="log">${G.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
-}
+/* ---------- 3. Night patrol: see patrol.js ---------- */
 
 /* ---------- 4. Quick fire ---------- */
 
@@ -738,10 +659,7 @@ const ACTIONS = {
   'howl-flag': d => { const k = +d.k; G.flags.has(k) ? G.flags.delete(k) : G.flags.add(k); renderHowl(); },
   'howl-submit': howlSubmit,
   'howl-next': howlNext,
-  'patrol-move': d => patrolMove(+d.i),
-  'patrol-ans': d => patrolAnswer(+d.k),
-  'patrol-call': patrolCall,
-  'patrol-off': () => patrolEnd(),
+  patrol: d => Patrol.act(d),
   'quiz-ans': d => quizAnswer(+d.k),
   'quiz-next': quizNext,
   'radio-ans': d => radioAnswer(+d.k)

@@ -115,17 +115,22 @@ function otherAv(a) {
   return { skin: pickNot(SKIN, a.skin), hair: pickNot(HAIR, a.hair), style: (a.style + 1 + rnd(4)) % 5, beard: !a.beard, specs: !a.specs, top: a.top };
 }
 function face(p) {
-  const h = p.hair;
-  const cap = `<path d="M26 45c0-19 10-27 24-27s24 8 24 27c-4-9-12-13-24-13s-20 4-24 13z" fill="${h}"/>`;
+  const h = p.hair, brow = p.style === 0 ? '#4a3a30' : h;
+  const cap = `<path d="M26 45c0-19 10-27 24-27s24 8 24 27c-4-9-12-13-24-13s-20 4-24 13z" fill="${h}"/><path d="M33 30q8-8 20-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".18"/>`;
   const top = p.style === 0 ? '' : p.style === 3 ? `<path d="M44 32V13q6-7 12 0v19z" fill="${h}"/>`
     : p.style === 4 ? [30, 40, 50, 60, 70].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 22 : 27}" r="9" fill="${h}"/>`).join('') : cap;
   return {
-    back: p.style === 2 ? `<path d="M22 86V44c0-18 12-28 28-28s28 10 28 28v42z" fill="${h}"/>` : '',
-    front: `<circle cx="50" cy="48" r="24" fill="${p.skin}"/>${top}
+    back: p.style === 2 ? `<path d="M22 88V44c0-18 12-28 28-28s28 10 28 28v44q-6 6-12 0V50H34v38q-6 6-12 0z" fill="${h}"/>` : '',
+    front: `<circle cx="26.5" cy="50" r="5" fill="${p.skin}"/><circle cx="73.5" cy="50" r="5" fill="${p.skin}"/>
+    <circle cx="50" cy="48" r="24" fill="${p.skin}"/><path d="M27 54q23 30 46 0-3 18-23 18T27 54z" fill="#000" opacity=".07"/>
+    <circle cx="36" cy="56" r="5" fill="#e8615a" opacity=".22"/><circle cx="64" cy="56" r="5" fill="#e8615a" opacity=".22"/>${top}
     ${p.beard ? `<path d="M28 54q22 34 44 0q-3 22-22 22T28 54z" fill="${h}"/>` : ''}
-    <circle cx="41" cy="46" r="2.6" fill="#1b1b1b"/><circle cx="59" cy="46" r="2.6" fill="#1b1b1b"/>
+    <circle cx="41" cy="46" r="4.3" fill="#fff"/><circle cx="59" cy="46" r="4.3" fill="#fff"/>
+    <circle cx="41.6" cy="46.4" r="2.5" fill="#1b1b1b"/><circle cx="59.6" cy="46.4" r="2.5" fill="#1b1b1b"/>
+    <path d="M35 39q6-3.5 11-.5M54 38.5q5-3 11 .5" fill="none" stroke="${brow}" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M50 49q-2 5 1 6" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" opacity=".25"/>
     <path d="M43 59q7 5 14 0" stroke="${p.beard ? '#f4e9dd' : '#1b1b1b'}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    ${p.specs ? `<g fill="none" stroke="#1b1b1b" stroke-width="2.2"><circle cx="41" cy="46" r="7"/><circle cx="59" cy="46" r="7"/><path d="M48 46h4"/></g>` : ''}`
+    ${p.specs ? `<g fill="#fff" fill-opacity=".15" stroke="#1b1b1b" stroke-width="2.2"><circle cx="41" cy="46" r="7.5"/><circle cx="59" cy="46" r="7.5"/><path d="M48.5 46h3"/></g>` : ''}`
   };
 }
 function avatar(p, size, idPhoto) {
@@ -136,81 +141,114 @@ function avatar(p, size, idPhoto) {
 }
 /* Full-body figure for the street scene. vest = the door supervisor in hi-vis, arms folded. */
 function figure(p, vest) {
-  const f = face(p), top = vest ? '#171b29' : p.top;
+  const f = face(p), top = vest ? '#171b29' : p.top, legs = p.legs || '#232a3d';
   return `<svg viewBox="0 0 60 150" aria-hidden="true">
+    <ellipse cx="30" cy="147" rx="21" ry="3" fill="#000" opacity=".28"/>
     <g transform="translate(5 2) scale(.5)">${f.back}</g>
-    <rect x="19" y="92" width="9" height="50" rx="4" fill="#1d2233"/><rect x="32" y="92" width="9" height="50" rx="4" fill="#1d2233"/>
-    <rect x="15" y="141" width="14" height="7" rx="3" fill="#07080d"/><rect x="31" y="141" width="14" height="7" rx="3" fill="#07080d"/>
-    <path d="M12 52q0-12 18-12t18 12v44H12z" fill="${top}"/>
-    ${vest ? `<path d="M14 50q0-9 9-10l7 12 7-12q9 1 9 10v44H14z" fill="#ffe11a"/><path d="M14 68h32v5H14zM14 82h32v5H14z" fill="#cdd6e4"/>
-      <rect x="6" y="46" width="9" height="22" rx="4.5" fill="${top}"/><rect x="45" y="46" width="9" height="22" rx="4.5" fill="${top}"/>
-      <rect x="8" y="58" width="44" height="10" rx="5" fill="${top}"/><circle cx="14" cy="63" r="4.5" fill="${p.skin}"/><circle cx="46" cy="63" r="4.5" fill="${p.skin}"/>`
-    : `<rect x="5" y="46" width="9" height="40" rx="4.5" fill="${top}"/><rect x="46" y="46" width="9" height="40" rx="4.5" fill="${top}"/>
-      <circle cx="9.5" cy="88" r="4.5" fill="${p.skin}"/><circle cx="50.5" cy="88" r="4.5" fill="${p.skin}"/>`}
+    <path d="M18.5 90h11l-1 52h-8.5zM30.5 90h11l-1.5 52H31.5z" fill="${legs}"/><path d="M36 90h5.5l-1.5 52h-3z" fill="#000" opacity=".18"/>
+    <path d="M16 141h13.5q2 5-.5 7H15.5q-2-4 .5-7zM31 141h13q3 3 1.5 7H31.5q-2-4-.5-7z" fill="#0b0d14"/><path d="M15.5 147.5h14M31.5 147.5h14" stroke="#8d96ad" stroke-width="1" opacity=".6"/>
+    <rect x="26" y="33" width="8" height="10" fill="${p.skin}"/><rect x="26" y="33" width="8" height="5" fill="#000" opacity=".14"/>
+    <path d="M12.5 53q0-12 17.5-13 17.5 1 17.5 13l-2 41h-31z" fill="${top}"/><path d="M30 40q17.5 1 17.5 13l-2 41H34z" fill="#000" opacity=".13"/>
+    ${vest ? `<path d="M14.5 51q0-9 8.5-10.5l7 12.5 7-12.5q8.5 1.5 8.5 10.5l-1.5 43h-28z" fill="#ffe11a"/><path d="M30 53l7-12.5q8.5 1.5 8.5 10.5l-1.5 43H33z" fill="#b89a00" opacity=".25"/>
+      <path d="M14.7 68h30.6v5H14.9zM15.2 82h29.6v5H15.4z" fill="#cdd6e4"/><path d="M14.7 68h30.6v1.5H14.7zM15.2 82h29.6v1.5H15.2z" fill="#fff" opacity=".7"/>
+      <rect x="5.5" y="45" width="9.5" height="23" rx="4.7" fill="${top}"/><rect x="45" y="45" width="9.5" height="23" rx="4.7" fill="${top}"/>
+      <rect x="8" y="57.5" width="44" height="10.5" rx="5.2" fill="${top}"/><path d="M12 62.5h36" stroke="#000" stroke-width="1" opacity=".35"/>
+      <circle cx="13.5" cy="62.5" r="4.6" fill="${p.skin}"/><circle cx="46.5" cy="62.5" r="4.6" fill="${p.skin}"/>`
+    : `<path d="M24 41l6 7 6-7" fill="none" stroke="#000" stroke-width="1.2" opacity=".3"/>
+      <rect x="4.5" y="45" width="9.5" height="42" rx="4.7" fill="${top}"/><rect x="46" y="45" width="9.5" height="42" rx="4.7" fill="${top}"/><rect x="46" y="45" width="9.5" height="42" rx="4.7" fill="#000" opacity=".13"/>
+      <circle cx="9.2" cy="89" r="4.7" fill="${p.skin}"/><circle cx="50.8" cy="89" r="4.7" fill="${p.skin}"/>`}
     <g transform="translate(5 2) scale(.5)">${f.front}</g></svg>`;
 }
 /* The door supervisor, drawn large so her face can act. Expressions: neutral, wink, roll (eye roll),
-   sceptic (one eyebrow up), shock, grimace. The movement itself is CSS, keyed off the j-<expr> class. */
-const J_SKIN = '#f7d5c0', J_HAIR = '#c4763a', J_LIGHT = '#e2a560', J_ROOT = '#8a4f2a', J_LASH = '#5b3a24';
+   sceptic (one eyebrow up), shock, grimace, dream. The movement itself is CSS, keyed off the j-<expr> class. */
+const J_SKIN = '#f8d9c6', J_SKIN2 = '#ecbfa5', J_HAIR = '#2b1c15', J_HAIR2 = '#412c21', J_SHINE = '#8a6249', J_LASH = '#1f1410', J_LIP = '#c4666b', J_LIP2 = '#de8d8f';
 const J_MINI = { skin: J_SKIN, hair: J_HAIR, style: 2, beard: false, specs: false, top: '#171b29' };
+let J_UID = 0;
 function julia(expr) {
-  const lip = d => `<path d="${d}" fill="none" stroke="#c0605f" stroke-width="4.5" stroke-linecap="round"/>`;
+  const u = ++J_UID;
+  const lips = (up, low, line, extra) => `<path d="${low}" fill="${J_LIP2}"/><path d="${up}" fill="${J_LIP}"/><path d="${line}" fill="none" stroke="#8a3d47" stroke-width="1.6" stroke-linecap="round"/>${extra || ''}`;
+  const smile = lips('M79 136C86 131 94 130 100 133 106 130 114 129 121 133 112 139 90 141 79 136z', 'M82 137.5C92 142 110 141 118 135.5 113 146 91 147.5 82 137.5z', 'M78 135.5C90 141 111 140 122 132.5',
+    '<path d="M94 143.5q6 2 11-.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".4"/>');
   const X = {
-    neutral: { mouth: lip('M82 137q19 13 38-3') },
-    wink: { mouth: lip('M80 135q22 18 42-8') + '<path d="M125 124q4 4 1 9" fill="none" stroke="#e0a590" stroke-width="2.2" stroke-linecap="round"/>', bl: 'translate(0 -4)', br: 'translate(0 3)' },
-    roll: { mouth: lip('M84 141q16-4 32 1'), bl: 'translate(0 -6)', br: 'translate(0 -6)', half: true },
-    sceptic: { mouth: lip('M86 140q14-5 28 3'), bl: 'translate(0 -8) rotate(-7 78 84)', br: 'translate(0 3) rotate(5 122 84)' },
-    shock: { mouth: '<ellipse cx="100" cy="142" rx="8.5" ry="11" fill="#7a2f35" stroke="#c0605f" stroke-width="3"/>', bl: 'translate(0 -9)', br: 'translate(0 -9)', wide: true },
-    dream: { mouth: lip('M84 137q16 11 32 0'), bl: 'translate(0 -2)', br: 'translate(0 -2)', zz: true },
-    grimace: { mouth: '<path d="M80 134h40q3 8-2 13H82q-5-5-2-13z" fill="#fff" stroke="#c0605f" stroke-width="3" stroke-linejoin="round"/><path d="M90 134v13M100 134v13M110 134v13" stroke="#d9c9c4" stroke-width="1.5"/>', bl: 'rotate(11 78 84)', br: 'rotate(-11 122 84)' }
+    neutral: { mouth: smile },
+    dream: { mouth: smile, bl: 'translate(0 -2)', br: 'translate(0 -2)', zz: true },
+    wink: { mouth: lips('M78 137C86 131 94 131 100 134 107 130 116 126 124 127 116 138 92 144 78 137z', 'M80 138.5C94 145 114 140 122 130 120 149 92 155 80 138.5z', 'M77 136.5C92 144 114 139 125 126',
+      '<path d="M128 122q4 5 0 11" fill="none" stroke="#d49f86" stroke-width="2" stroke-linecap="round"/><path d="M92 147q9 3 17-3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>'), bl: 'translate(0 -4)', br: 'translate(0 3)' },
+    roll: { mouth: lips('M84 139C92 136 108 136 116 139 108 141 92 141 84 139z', 'M86 140.5C94 143 106 143 114 140.5 108 147 92 147 86 140.5z', 'M81 141C90 139 110 139 119 141'), bl: 'translate(0 -6)', br: 'translate(0 -6)', half: true },
+    sceptic: { mouth: `<g transform="translate(4 0) rotate(-7 100 140)">${lips('M88 138C94 134 104 134 112 137 106 141 94 141 88 138z', 'M89 139.5C96 142 104 142 111 138.5 108 147 94 147 89 139.5z', 'M86 139C94 141 106 140 114 136')}</g>`, bl: 'translate(0 -8) rotate(-7 78 84)', br: 'translate(0 3) rotate(5 122 84)' },
+    shock: { mouth: `<ellipse cx="100" cy="142" rx="10.5" ry="13.5" fill="${J_LIP}"/><ellipse cx="100" cy="142" rx="6.8" ry="9.8" fill="#541c27"/><ellipse cx="100" cy="148" rx="4.5" ry="3.2" fill="#d9777c"/><path d="M95 134.5q5-2 10 0v2.5q-5-1.5-10 0z" fill="#fff"/>`, bl: 'translate(0 -9)', br: 'translate(0 -9)', wide: true },
+    grimace: { mouth: `<path d="M79 133h42q4 9-2 15H81q-6-6-2-15z" fill="${J_LIP}"/><path d="M83 136h34q2 5-1.5 9H84.5q-3.5-4-1.5-9z" fill="#fff"/><path d="M83 140.5h34M91.5 136v9M100 136v9M108.5 136v9" stroke="#cdbfc0" stroke-width="1.2"/>`, bl: 'rotate(11 78 84)', br: 'rotate(-11 122 84)' }
   }[expr] || {};
-  const ry = X.wide ? 11 : 8.5;
-  const eye = (cx, side) => `
-    <clipPath id="jc${side}"><ellipse cx="${cx}" cy="100" rx="12.5" ry="${ry}"/></clipPath>
-    <g clip-path="url(#jc${side})"><ellipse cx="${cx}" cy="100" rx="12.5" ry="${ry}" fill="#fff"/>
-      <g class="pupil"><circle cx="${cx}" cy="100.5" r="6.4" fill="#6d9cc6"/><circle cx="${cx}" cy="100.5" r="3" fill="#1c2733"/><circle cx="${cx - 2.2}" cy="98" r="1.6" fill="#fff"/></g>
-      ${X.half ? `<rect x="${cx - 14}" y="86" width="28" height="11" fill="${J_SKIN}"/>` : ''}</g>
-    <path d="M${cx - 13.5} ${X.half ? 97.5 : 99}q13.5-${X.half ? 3 : X.wide ? 15 : 11} 27 0" fill="none" stroke="${J_LASH}" stroke-width="2.8" stroke-linecap="round"/>
-    <g class="lid lid${side}"><ellipse cx="${cx}" cy="99" rx="15" ry="12.5" fill="${J_SKIN}"/><path d="M${cx - 12} 101q12 7 24 0" fill="none" stroke="${J_LASH}" stroke-width="2.8" stroke-linecap="round"/></g>`;
+  const ry = X.wide ? 11.5 : 8.8;
+  const eye = (cx, sd) => {
+    const s = sd === 'l' ? -1 : 1, o = cx + s * 14, i = cx - s * 13, ly = X.half ? 97.5 : 100.5, lift = X.half ? 2.5 : ry * 1.45;
+    return `<g clip-path="url(#jc${sd}${u})"><ellipse cx="${cx}" cy="100" rx="13" ry="${ry}" fill="#fdfcfb"/><ellipse cx="${cx}" cy="${96 - ry * .3}" rx="14" ry="5" fill="#b9a9a0" opacity=".3"/>
+      <g class="pupil"><circle cx="${cx}" cy="100.5" r="7" fill="url(#ji${u})" stroke="#345873" stroke-width="1"/><circle cx="${cx}" cy="100.5" r="3.1" fill="#141c24"/>
+        <circle cx="${cx - 2.4}" cy="97.9" r="1.9" fill="#fff"/><circle cx="${cx + 2.4}" cy="102.8" r=".9" fill="#fff" opacity=".8"/></g>
+      ${X.half ? `<rect x="${cx - 15}" y="85" width="30" height="12.5" fill="${J_SKIN}"/>` : ''}</g>
+    <path d="M${i + s * 2} ${92.5 - (X.wide ? 3 : 0)}Q${cx} ${99 - ry * 2.05} ${o} ${94 - (X.wide ? 3 : 0)}" fill="none" stroke="#dba58f" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M${i} ${ly}Q${cx} ${ly - lift * 1.15} ${o} ${ly - 1.5}" fill="none" stroke="${J_LASH}" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M${o} ${ly - 1.5}l${s * 4.5}-3.5M${o - s * 3} ${ly - 3.8}l${s * 3.5}-4.2" fill="none" stroke="${J_LASH}" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M${i + s * 3} 105.5Q${cx} ${100 + ry * 1.2} ${o - s} 103" fill="none" stroke="#9a7868" stroke-width="1" stroke-linecap="round" opacity=".7"/>
+    <g class="lid lid${sd}"><ellipse cx="${cx}" cy="99" rx="16" ry="13" fill="${J_SKIN}"/><path d="M${cx - 13} 100Q${cx} 108.5 ${cx + 13} 100" fill="none" stroke="${J_LASH}" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M${o - s} 101.5l${s * 4} 3M${o - s * 5} 104l${s * 3} 3.5" fill="none" stroke="${J_LASH}" stroke-width="1.7" stroke-linecap="round"/></g>`;
+  };
+  const front = `<path d="M118 22C84 18 52 40 44 86c-4 26-2 64-14 106C22 160 20 110 28 78 36 34 78 6 118 14z"/><path d="M118 22c24 2 38 24 40 62 2 28 2 66 14 108 8-34 8-82 0-114-8-42-26-64-54-64z"/>`;
   return `<svg class="jl j-${expr}" viewBox="0 0 200 220" role="img" aria-label="The door supervisor">
-    <path d="M34 110C24 38 66 12 106 14c48 0 72 34 64 98 8 36 16 62 6 108H24c-12-36-2-70 10-110z" fill="${J_HAIR}"/>
-    <path d="M30 220c2-35 30-48 56-50h28c26 2 54 15 56 50z" fill="#171b29"/>
-    <path d="M44 220c2-28 18-42 38-47l16 47zM156 220c-2-28-18-42-38-47l-16 47z" fill="#ffe11a"/>
-    <path d="M47 200h44l3 9H45zM153 200h-44l-3 9h49z" fill="#cdd6e4"/>
-    <path d="M86 150h28v24q-14 10-28 0z" fill="#eec3ab"/>
-    <ellipse cx="100" cy="104" rx="55" ry="59" fill="${J_SKIN}"/>
-    <circle cx="68" cy="123" r="11" fill="#f29c96" opacity=".38"/><circle cx="132" cy="123" r="11" fill="#f29c96" opacity=".38"/>
+    <defs><radialGradient id="js${u}" cx=".5" cy=".46" r=".6"><stop offset=".62" stop-color="${J_SKIN}"/><stop offset="1" stop-color="${J_SKIN2}"/></radialGradient>
+      <linearGradient id="jh${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d291e"/><stop offset=".55" stop-color="${J_HAIR}"/><stop offset="1" stop-color="#1a110c"/></linearGradient>
+      <linearGradient id="jv${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff25a"/><stop offset="1" stop-color="#eec800"/></linearGradient>
+      <linearGradient id="jb${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#aab4c4"/><stop offset=".5" stop-color="#f4f7fb"/><stop offset="1" stop-color="#aab4c4"/></linearGradient>
+      <radialGradient id="ji${u}"><stop offset=".3" stop-color="#b3d3ea"/><stop offset="1" stop-color="#4a7aa3"/></radialGradient>
+      <clipPath id="jcl${u}"><ellipse cx="78" cy="100" rx="13" ry="${ry}"/></clipPath><clipPath id="jcr${u}"><ellipse cx="122" cy="100" rx="13" ry="${ry}"/></clipPath></defs>
+    <path d="M30 120C16 60 52 8 104 10c56 0 82 48 68 112 10 28 18 54 8 98H20c-10-44-2-72 10-100z" fill="url(#jh${u})"/>
+    <path d="M20 220c-12-24-4-44 6-56-4 22 4 40 18 56zM180 220c12-24 4-44-6-56 4 22-4 40-18 56z" fill="${J_HAIR2}"/>
+    <path d="M28 220c2-36 30-49 58-51h28c28 2 56 15 58 51z" fill="#171b29"/><path d="M86 169l14 16 14-16 8 3-22 30-22-30z" fill="#232a3d"/>
+    <path d="M42 220c2-29 18-43 39-48l17 48zM158 220c-2-29-18-43-39-48l-17 48z" fill="url(#jv${u})"/>
+    <path d="M45 198h46l3 10H43zM155 198h-46l-3 10h51z" fill="url(#jb${u})"/>
+    <path d="M90 176q-2 18 26 30M110 176q4 10 10 16" fill="none" stroke="#2f6fb5" stroke-width="2.5"/><rect x="113" y="192" width="19" height="25" rx="2.5" fill="#fff" stroke="#2f6fb5" stroke-width="1.5"/><rect x="113" y="192" width="19" height="7" rx="2" fill="#2f6fb5"/><rect x="116.5" y="202" width="7" height="8" fill="#d9c0b0"/><path d="M126 203h4M126 207h4M116.5 213h13" stroke="#8a93a6" stroke-width="1.2"/>
+    <path d="M84 148h32v28q-16 13-32 0z" fill="${J_SKIN2}"/><path d="M84 152q16 16 32 0v8q-16 13-32 0z" fill="#b98469" opacity=".5"/>
+    <path d="M45 98C45 60 70 42 100 42s55 18 55 56c0 36-20 64-55 68-35-4-55-32-55-68z" fill="url(#js${u})"/>
+    <ellipse cx="66" cy="124" rx="13" ry="10" fill="#f08f8a" opacity=".3"/><ellipse cx="134" cy="124" rx="13" ry="10" fill="#f08f8a" opacity=".3"/>
+    <g transform="translate(2 7)" fill="#b07a5e" opacity=".28">${front}</g>
     ${eye(78, 'l')}${eye(122, 'r')}
-    <path class="brow" d="M63 86q14-9 28-3" transform="${X.bl || ''}" fill="none" stroke="#a8693a" stroke-width="3.6" stroke-linecap="round"/>
-    <path class="brow" d="M109 83q14-6 28 3" transform="${X.br || ''}" fill="none" stroke="#a8693a" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M101 108q-6 13 2 15" fill="none" stroke="#dba58d" stroke-width="2.6" stroke-linecap="round"/>
+    <path class="brow" d="M62 87.5C70 79 82 77 93 81.5 83 81 72 82.5 63.5 90z" transform="${X.bl || ''}" fill="#3a271d"/>
+    <path class="brow" d="M138 87.5C130 79 118 77 107 81.5 117 81 128 82.5 136.5 90z" transform="${X.br || ''}" fill="#3a271d"/>
+    <path d="M103 103c-2 10-7 16-4 20 2 3 7 3 10 0" fill="none" stroke="#d39c83" stroke-width="2.4" stroke-linecap="round"/><path d="M100.5 107v9" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".4"/>
     ${X.mouth || ''}
-    <path d="M112 24C80 22 50 42 44 90c-3 32-1 64-10 100-14-36-12-82-2-112C40 36 78 10 112 16z" fill="${J_HAIR}"/>
-    <path d="M112 24c28 0 44 24 46 66 1 32 2 64 12 100 12-38 8-82 0-112-8-38-30-60-58-62z" fill="${J_HAIR}"/>
-    <path d="M112 16C92 12 70 24 60 44c16-12 34-18 52-20 16 0 28 8 38 22-6-18-20-30-38-30z" fill="${J_ROOT}" opacity=".75"/>
-    <path d="M58 70c-8 30-8 70-16 104M70 44c-12 18-18 40-20 60M160 96c2 30 6 56 10 80M150 60c6 12 8 26 9 40" fill="none" stroke="${J_LIGHT}" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+    <g fill="url(#jh${u})">${front}</g>
+    <path d="M118 22c-18 4-40 14-58 40 6-18 26-38 58-48z" fill="${J_HAIR2}"/>
+    <path d="M74 34c12-10 26-14 42-14M56 72c-8 30-8 72-18 108M68 46c-12 18-18 40-20 62M162 96c2 32 4 62 10 88M152 58c6 12 8 26 9 42M134 26c10 6 16 16 20 28" fill="none" stroke="${J_SHINE}" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>
+    <path d="M40 150c-4 14-6 28-12 40M170 150c2 14 4 26 8 38" fill="none" stroke="#150d09" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
     ${X.zz ? '<g class="zz" fill="#fff" font-family="sans-serif" font-weight="700"><text x="146" y="64" font-size="20">z</text><text x="158" y="44" font-size="26">z</text><text x="170" y="22" font-size="32">Z</text></g>' : ''}
   </svg>`;
 }
-/* The helper: a German shepherd in a hi-vis harness, sitting, facing the queue. */
+/* The helper: Ammo, a dark sable German shepherd in a hi-vis harness, sitting, facing the queue.
+   Near-black coat, grey-brown ruff, tan chest patch and lower legs, amber eyes. */
 function dog() {
-  // Ammo is a dark sable: near-black coat, grey-brown ruff, tan chest patch and lower legs, amber eyes.
-  const DARK = '#2a2522', BLACK = '#161312', SABLE = '#6b5f51', TAN = '#c48d50';
-  return `<svg class="dg" viewBox="0 -4 80 84" role="img" aria-label="Ammo the German shepherd">
-    <path class="tail" d="M62 70q15-2 15-20-6 11-17 11z" fill="${BLACK}"/>
-    <ellipse cx="52" cy="60" rx="17" ry="15" fill="${DARK}"/>
-    <path d="M36 34c14-6 32 6 32 28-8-12-18-16-30-16z" fill="${BLACK}"/>
-    <path d="M30 36c-3 16-1 32 3 40h12c3-16 2-30-3-42z" fill="${SABLE}"/>
-    <path d="M32 52q6-5 12 0l-1 12q-5 4-10 0z" fill="${TAN}"/>
-    <rect x="30" y="54" width="6.5" height="22" rx="3" fill="${TAN}"/><rect x="39" y="54" width="6.5" height="22" rx="3" fill="${TAN}"/>
-    <path d="M30 54h6.5v9q-3 3-6.5 0zM39 54h6.5v9q-3 3-6.5 0z" fill="${DARK}"/>
-    <path d="M48 76h14q4-1 3-5H51z" fill="${TAN}"/>
-    <path d="M29.5 43h15v7h-15z" fill="#ffe11a"/><path d="M29.5 45.5h15v2h-15z" fill="#cdd6e4"/>
-    <g class="head"><path d="M30 14L35-2l6 18zM20 15L24 0l8 13z" fill="${BLACK}"/><path d="M33 13l2-8 3 9zM23 13l2-7 4 6z" fill="#b98a72"/>
-      <ellipse cx="30" cy="25" rx="13" ry="12" fill="${DARK}"/><path d="M33 30q8 2 9 9-8 1-13-4z" fill="${SABLE}"/>
-      <path class="tongue" d="M11 33q1 10 6 1z" fill="#f08aa0"/>
-      <path d="M21 19L4 27q-2 6 4 8l17-1z" fill="${BLACK}"/><circle cx="5.5" cy="28" r="2.4" fill="#000"/>
-      <circle cx="25" cy="21" r="2.3" fill="#d1902e"/><circle cx="25" cy="21" r="1.1" fill="#120d08"/></g>
+  const DARK = '#2b2623', BLACK = '#141110', SABLE = '#6e6153', TAN = '#c48d50', TAN2 = '#a87840';
+  return `<svg class="dg" viewBox="0 -10 120 124" role="img" aria-label="Ammo the German shepherd">
+    <ellipse cx="64" cy="111.5" rx="40" ry="3.5" fill="#000" opacity=".25"/>
+    <path class="tail" d="M90 106c18 2 28-10 24-28-3 12-12 20-26 20z" fill="${BLACK}"/>
+    <path d="M52 44c20-2 42 14 45 40 2 14-3 24-11 26H58C56 90 50 68 52 44z" fill="${DARK}"/>
+    <path d="M56 45c18 0 36 14 40 36-11-16-25-23-40-23z" fill="${BLACK}"/>
+    <ellipse cx="79" cy="92" rx="15.5" ry="17" fill="#3a332e"/><path d="M68 80q12-8 22 2" fill="none" stroke="${BLACK}" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    <path d="M68 110h23q5-1 3-6.5H73q-5 1-5 6.5z" fill="${TAN}"/><path d="M80 110v-4M86 110v-4" stroke="#7a5630" stroke-width="1.2" stroke-linecap="round"/>
+    <rect x="52" y="74" width="8.5" height="34" rx="4" fill="${TAN2}"/><ellipse cx="54.5" cy="108.5" rx="7.5" ry="3.6" fill="${TAN2}"/>
+    <path d="M40 42c-4 18-2 42 4 66h17c4-22 2-46-5-68z" fill="${SABLE}"/>
+    <path d="M38 46l-6 8 7-1-6 9 7-1-5 9 8-3z" fill="${SABLE}"/><path d="M44 50q-3 10-2 20M50 48q-2 10-1 18" fill="none" stroke="#4d4339" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M44 72q8-6 15 0l-1 17q-7 5-13 0z" fill="${TAN}"/>
+    <rect x="42" y="76" width="9.5" height="33" rx="4.5" fill="${TAN}"/><ellipse cx="44.5" cy="109" rx="8.5" ry="4" fill="${TAN}"/>
+    <path d="M42 80q4.7 3 9.5 0v-5h-9.5z" fill="${SABLE}"/><path d="M40 109.5v-3M45 110v-3.5M49.5 109.5v-3" stroke="#7a5630" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M60.5 56c10-5 19-4 26 2l-1 6c-7-5-15-6-24-2z" fill="#d9bb00"/><path d="M38.5 58l22-3 1.5 11-22 3z" fill="#ffe11a"/><path d="M39 61.5l22-3 .500 3.5-22 3z" fill="#e9edf3"/>
+    <g class="head"><path d="M45 16L47-7l11 22z" fill="${BLACK}"/><path d="M51 20L59-9l9 33z" fill="${BLACK}"/><path d="M55 18l4-17 5 20z" fill="#b98a72"/><path d="M57 18l2-9 3 11z" fill="#8f6552"/>
+      <path d="M36 14c13-4 25 5 25 19 0 10-8 16-18 16-6 0-10-2-14-4l-16-2c-7-1-9-7-5-10l19-9c2-6 5-9 9-10z" fill="${DARK}"/>
+      <path d="M45 35c8 0 11 6 9 12-6 2-11 0-14-4z" fill="${SABLE}"/>
+      <path d="M14 42l16 2.5c0 5-4 8-8 7l-8-4.5z" fill="#1c1513"/><path class="tongue" d="M15.5 43.5c0 9 5 13 8 7l1-6z" fill="#f08aa0"/><path d="M19 46v5" stroke="#d96a84" stroke-width="1"/>
+      <path d="M28 25L8 34c-4 3-2 8 4 9l18 2c4-6 4-14-2-20z" fill="${BLACK}"/><path d="M9 40l19 3" stroke="#000" stroke-width="1.2" stroke-linecap="round"/>
+      <ellipse cx="7.5" cy="35" rx="3.4" ry="3" fill="#000"/><ellipse cx="6.8" cy="34" rx="1.2" ry=".8" fill="#fff" opacity=".5"/>
+      <path d="M33 27.5q4-3.5 8.5 0-4.5 3.5-8.5 0z" fill="#d6952f"/><circle cx="37.2" cy="27.5" r="1.6" fill="#120d08"/><circle cx="36.6" cy="26.9" r=".6" fill="#fff"/>
+      <path d="M32 24.5q5-4.5 11-1.5" fill="none" stroke="${BLACK}" stroke-width="1.8" stroke-linecap="round"/></g>
   </svg>`;
 }
 const DOG_HINTS = {
